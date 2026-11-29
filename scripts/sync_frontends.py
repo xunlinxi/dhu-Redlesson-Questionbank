@@ -1,13 +1,11 @@
-"""Sync tracked runtime sources; never edit Capacitor generated assets directly.
+"""Sync shared web assets into the static site, preserving its storage adapter and data.
 Run with --check in CI to detect drift without writing files.
 """
 import argparse
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'platforms/web/frontend'
-COMMON = ['index.html', 'css/style.css', 'css/mobile.css', 'css/cosmic.css', 'css/editorial.css', 'css/workspace.css', 'js/modules/practice-session.js', 'js/modules/workspace-ui.js', 'img/deco/deco_fence.svg',
-          'js/app.js', 'js/mobile.js', 'js/modules/parser.js', 'js/modules/storage.js',
-          'js/lib/dexie.min.js', 'js/lib/mammoth.browser.min.js']
+SOURCE = ROOT / 'frontend'
+STATIC_SITE = ROOT / 'static-site'
 STATIC_SCRIPTS = '''    <script src="js/lib/mammoth.browser.min.js"></script>
     <script src="js/modules/parser.js"></script>
     <script src="js/storage.js"></script>
@@ -19,22 +17,16 @@ STATIC_SCRIPTS = '''    <script src="js/lib/mammoth.browser.min.js"></script>
 
 
 def outputs():
-    for folder in ['vendor', 'img/illustrations']:
+    for folder in ['css', 'img', 'vendor', 'js']:
         for source in (SOURCE / folder).rglob('*'):
-            if source.is_file():
-                for destination in ['platforms/android/frontend', 'platforms/electron/frontend', 'platforms/web/static-site']:
-                    yield ROOT / destination / source.relative_to(SOURCE), source.read_bytes()
+            relative = source.relative_to(SOURCE)
+            if source.is_file() and relative.as_posix() not in {'js/modules/storage.js', 'js/lib/dexie.min.js'}:
+                yield STATIC_SITE / relative, source.read_bytes()
 
-    for platform in ['android', 'electron']:
-        for relative in COMMON:
-            yield ROOT / f'platforms/{platform}/frontend' / relative, (SOURCE / relative).read_bytes()
-    for relative in ['css/style.css', 'css/mobile.css', 'css/cosmic.css', 'css/editorial.css', 'css/workspace.css', 'js/modules/practice-session.js', 'js/modules/workspace-ui.js', 'img/deco/deco_fence.svg', 'js/app.js', 'js/mobile.js', 'js/modules/parser.js', 'js/lib/mammoth.browser.min.js']:
-        yield ROOT / 'platforms/web/static-site' / relative, (SOURCE / relative).read_bytes()
     html = (SOURCE / 'index.html').read_text(encoding='utf-8')
     start = html.index('    <script src="js/lib/mammoth')
     end = html.index('    <script src="js/app.js">', start)
-    yield ROOT / 'platforms/web/static-site/index.html', (html[:start] + STATIC_SCRIPTS + '\n' + html[end:]).encode('utf-8')
-    yield ROOT / 'platforms/electron/backend_parser.py', (ROOT / 'platforms/web/backend/parser.py').read_bytes()
+    yield STATIC_SITE / 'index.html', (html[:start] + STATIC_SCRIPTS + '\n' + html[end:]).encode('utf-8')
 
 
 def main():

@@ -12,7 +12,6 @@ eggs/
 .eggs/
 # Python lib directories (仅忽略根目录的 Python lib)
 lib/
-!platforms/android/frontend/js/lib/
 lib64/
 parts/
 sdist/
@@ -56,7 +55,6 @@ uploads/*.pdf
 
 # 保留必要文件
 !requirements.txt
-!platforms/web/requirements.txt
 !resources/question-banks/*.txt
 !resources/question-banks/*.doc
 !resources/question-banks/*.docx
@@ -74,29 +72,6 @@ htmlcov/
 *.cover
 .hypothesis/
 
-# Electron
-platforms/electron/node_modules/
-platforms/electron/python/
-platforms/electron/dist/
-platforms/electron/package-lock.json
-
-# Android
-platforms/android/node_modules/
-platforms/android/.gradle/
-platforms/android/android/app/build/
-platforms/android/android/build/
-# Android APK 和编译产物
-platforms/android/app/
-platforms/android/android/app/release/
-
-# Web
-platforms/web/.venv/
-platforms/web/__pycache__/
-platforms/web/backend/__pycache__/
-platforms/web/backend/routes/__pycache__/
-platforms/web/backend/models/__pycache__/
-
-!platforms/web/frontend/js/lib/
-!platforms/electron/frontend/js/lib/
-!platforms/web/static-site/js/lib/
+!frontend/js/lib/
+!static-site/js/lib/
 
