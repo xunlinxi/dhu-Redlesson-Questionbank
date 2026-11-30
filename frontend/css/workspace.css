@@ -18,8 +18,6 @@ html.practice-focused,body.practice-focused {height:100%;min-height:0;overflow:h
 .practice-focused .app-wrapper {height:100%;min-height:0!important;}
 .practice-focused .main-content {min-height:0!important;}
 .practice-focused .study-footer,.practice-focused .footer-fence,.practice-focused #practice-draft-banner {display:none!important;}
-.practice-focused .top-nav,.practice-focused .top-nav .nav-inner {display:contents!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
-.practice-focused .top-nav .nav-brand,.practice-focused .top-nav .nav-links:not(.is-open) {display:none!important;}
 .practice-focused #practice-page {position:fixed!important;left:var(--workspace-left,0px);top:var(--workspace-top,0px);width:var(--workspace-width,100vw)!important;height:var(--workspace-height,100dvh)!important;max-width:none!important;min-height:0!important;margin:0!important;padding:max(8px,env(safe-area-inset-top)) 12px 0!important;box-sizing:border-box;display:flex!important;flex-direction:column;overflow:hidden!important;background:var(--paper,#f8faf6);z-index:80;}
 .practice-focused #practice-page > .section-header {flex:none;min-height:0;gap:8px;margin:0 0 8px!important;padding:0 0 8px!important;}
 .practice-focused #practice-page > .section-header > .btn-ghost {display:none;}
@@ -51,12 +49,6 @@ html.practice-focused,body.practice-focused {height:100%;min-height:0;overflow:h
 .practice-focused.question-nav-open .side-panels {display:block!important;position:fixed;inset:0;max-height:none!important;width:100%!important;max-width:none!important;z-index:110;background:#15251d77;}
 .practice-focused.question-nav-open #question-nav-panel {position:absolute;inset:8% max(12px,calc((100% - 560px)/2)) auto;max-height:80dvh;overflow:auto;width:auto!important;min-width:0!important;max-width:none!important;}
 .question-nav-open #close-question-nav {display:inline-flex;min-height:36px;padding:5px 12px;}
-.question-nav-open #gnavMenuBtn,.has-workspace-dialog #gnavMenuBtn {visibility:hidden;}
-.practice-focused #gnavMenuBtn {display:block;width:50px!important;height:50px!important;top:auto!important;right:16px!important;bottom:86px!important;border-radius:50%!important;}
-.practice-focused #gnavMenuBtn.menu-positioned {left:var(--menu-x)!important;top:var(--menu-y)!important;right:auto!important;bottom:auto!important;}
-.practice-focused #gnavMenuBtn > * {pointer-events:none;}
-.practice-focused .top-nav .nav-links.is-open {display:flex!important;position:fixed!important;z-index:120;left:var(--nav-x,16px)!important;top:var(--nav-y,80px)!important;right:auto!important;width:250px!important;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);flex-direction:column;overflow:auto;margin:0!important;padding:10px!important;border:1px solid #b8cdbb;border-radius:12px;background:#fffffc!important;}
-.practice-focused .nav-position-reset {display:block;}
 .search-field {display:block;font-size:13px;margin:16px 0;color:#526f46;}.search-field input {display:block;width:100%;padding:11px 13px;margin-top:7px;}
 .question-pagination {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0;color:#607955;font-size:13px;}.question-pagination > div {display:flex;gap:8px;}
 #question-browser,#wrong-question-browser {scroll-margin-top:100px;}
@@ -88,7 +80,3 @@ html.practice-focused,body.practice-focused {height:100%;min-height:0;overflow:h
 /* A backdrop-filter ancestor would anchor the mobile fixed start bar to the form. */
 .practice-settings {backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 .practice-configuring #practice-page,.practice-focused #practice-page {transform:none!important;animation:none!important;}
-
-.practice-nav-dock {display:none;}
-.practice-focused .practice-nav-dock {display:block;flex:0 0 44px;width:44px;height:44px;pointer-events:none;}
-.practice-focused #gnavMenuBtn {width:44px!important;height:44px!important;}

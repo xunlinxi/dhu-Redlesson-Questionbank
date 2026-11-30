@@ -4,7 +4,6 @@
 
 // 全局变量
 var isLocalClient = true;
-var mobileMenuOpen = false;
 
 // 在读取学习记录前确定存储位置，包括首页和首次进入练习的请求。
 if (!window.STATIC_MODE && !window.storageService.isLocalFile) {
@@ -25,10 +24,6 @@ if (!window.STATIC_MODE && !window.storageService.isLocalFile) {
     window.storageService.ready = clientReady;
 }
 
-window.addEventListener('load', function() {
-    if (window.innerWidth <= 768) createMobileMenu();
-});
-
 // 显示远程模式标识
 function showRemoteBadge() {
     var badge = document.createElement('div');
@@ -36,153 +31,6 @@ function showRemoteBadge() {
     badge.innerHTML = '<i class="fas fa-mobile-alt"></i> 本地存储模式';
     document.body.appendChild(badge);
 }
-
-// The same floating button handles taps and drags. Pointer capture keeps a
-// gesture attached to the button even when the finger moves outside it.
-function createMobileMenu() {
-    var btn = document.getElementById('gnavMenuBtn');
-    if (!btn || btn.dataset.draggableMenu === 'true') return;
-    btn.dataset.draggableMenu = 'true';
-    btn.title = '点击打开导航，拖动调整位置';
-    btn.setAttribute('aria-label', '导航菜单，可拖动调整位置');
-    initDraggableMenu(btn);
-}
-
-function initDraggableMenu(btn) {
-    var gesture = null;
-    var suppressClick = false;
-    var userPositioned = false;
-    var storageKey = 'mobileMenuBtnPos';
-
-    function place(x, y) {
-        var viewport = window.visualViewport;
-        var left = viewport ? viewport.offsetLeft : 0;
-        var top = viewport ? viewport.offsetTop : 0;
-        var width = viewport ? viewport.width : window.innerWidth;
-        var height = viewport ? viewport.height : window.innerHeight;
-        var rect = btn.getBoundingClientRect();
-        x = Math.max(left + 8, Math.min(x, left + width - rect.width - 8));
-        const actions = document.body.classList.contains('practice-focused') ? document.querySelector('.practice-actions') : document.body.classList.contains('practice-configuring') ? document.querySelector('.practice-start-btn') : null;
-        const actionTop = actions?.getBoundingClientRect().top;
-        const lowerEdge = actionTop > top ? Math.min(top + height, actionTop - 4) : top + height;
-        y = Math.max(top + 8, Math.min(y, lowerEdge - rect.height - 8));
-        btn.style.setProperty('--menu-x', x + 'px');
-        btn.style.setProperty('--menu-y', y + 'px');
-        btn.classList.add('menu-positioned');
-        positionMobileMenu();
-        return {x: x, y: y};
-    }
-
-    function savePosition() {
-        var rect = btn.getBoundingClientRect();
-        try { localStorage.setItem(storageKey, JSON.stringify({x: rect.left, y: rect.top})); }
-        catch (_) { /* Dragging remains available if browser storage is disabled. */ }
-    }
-
-    try {
-        var saved = JSON.parse(localStorage.getItem(storageKey));
-        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) { userPositioned = true; place(saved.x, saved.y); }
-    } catch (_) { /* Ignore invalid or unavailable stored preferences. */ }
-
-    btn.addEventListener('pointerdown', function(event) {
-        if (!event.isPrimary || event.button !== 0 || (window.innerWidth > 768 && !document.body.classList.contains('practice-focused'))) return;
-        var rect = btn.getBoundingClientRect();
-        gesture = {id: event.pointerId, x: event.clientX, y: event.clientY,
-            left: rect.left, top: rect.top, moved: false};
-        suppressClick = false;
-        btn.setPointerCapture(event.pointerId);
-    });
-
-    btn.addEventListener('pointermove', function(event) {
-        if (!gesture || gesture.id !== event.pointerId) return;
-        var dx = event.clientX - gesture.x;
-        var dy = event.clientY - gesture.y;
-        if (!gesture.moved && Math.hypot(dx, dy) < 6) return;
-        gesture.moved = true;
-        if (!btn.hasPointerCapture(event.pointerId)) btn.setPointerCapture(event.pointerId);
-        btn.classList.add('dragging');
-        place(gesture.left + dx, gesture.top + dy);
-    });
-
-    function finish(event) {
-        if (!gesture || gesture.id !== event.pointerId) return;
-        // A captured touch gesture may not synthesize click after a drag.
-        // Resolve a touch tap on pointerup; consume its optional compatibility click.
-        const touchRelease = event.type === 'pointerup' && event.pointerType === 'touch';
-        suppressClick = event.type === 'pointerup' && (gesture.moved || touchRelease);
-        if (touchRelease && !gesture.moved) toggleMobileMenu();
-        if (gesture.moved) { userPositioned = true; savePosition(); }
-        gesture = null;
-        btn.classList.remove('dragging');
-        // Pointer capture releases automatically after pointerup/cancel.
-    }
-    btn.addEventListener('pointerup', finish);
-    btn.addEventListener('pointercancel', finish);
-    btn.addEventListener('lostpointercapture', function(event) { if (event.target === btn) finish(event); });
-    btn.addEventListener('click', function(event) {
-        // Keyboard activation (detail=0) remains usable after a drag.
-        if (suppressClick && event.detail !== 0) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }
-        suppressClick = false;
-    }, true);
-
-    function positionMobileMenu() {
-        const nav = document.querySelector('.nav-links');
-        if (!nav || !nav.classList.contains('is-open') || (window.innerWidth > 768 && !document.body.classList.contains('practice-focused'))) return;
-        const rect = btn.getBoundingClientRect();
-        const viewport = window.visualViewport;
-        const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
-        const width = viewport?.width || innerWidth, height = viewport?.height || innerHeight;
-        const menuWidth = nav.offsetWidth, menuHeight = nav.offsetHeight;
-        const x = Math.max(left + 8, Math.min(rect.right - menuWidth, left + width - menuWidth - 8));
-        const y = rect.top - menuHeight - 12 >= top + 8 ? rect.top - menuHeight - 12 : Math.min(rect.bottom + 12, top + height - menuHeight - 8);
-        nav.style.setProperty('--nav-x', x + 'px');
-        nav.style.setProperty('--nav-y', Math.max(top + 8, y) + 'px');
-    }
-    window.positionMobileMenu = positionMobileMenu;
-    window.resetMobileMenuPosition = function() {
-        userPositioned = false;
-        btn.classList.remove('menu-positioned');
-        btn.style.removeProperty('--menu-x'); btn.style.removeProperty('--menu-y');
-        try { localStorage.removeItem(storageKey); } catch (_) {}
-        closeMobileNav();
-        keepInView();
-    };
-
-    function keepInView() {
-        if (gesture) return;
-        if (!userPositioned) {
-            const dock = document.getElementById('practice-nav-dock');
-            if (document.body.classList.contains('practice-focused') && dock?.getClientRects().length) {
-                const target = dock.getBoundingClientRect();
-                const size = btn.getBoundingClientRect();
-                place(target.left + (target.width-size.width)/2, target.top + (target.height-size.height)/2);
-            } else {
-                btn.classList.remove('menu-positioned');
-                btn.style.removeProperty('--menu-x');btn.style.removeProperty('--menu-y');
-                positionMobileMenu();
-            }
-            return;
-        }
-        if ((window.innerWidth > 768 && !document.body.classList.contains('practice-focused'))) { closeMobileNav(); return; }
-        if (!btn.classList.contains('menu-positioned') && !document.body.classList.contains('practice-focused')) { positionMobileMenu(); return; }
-        var rect = btn.getBoundingClientRect();
-        place(rect.left, rect.top);
-    }
-    window.keepMobileMenuInView = keepInView;
-    window.addEventListener('resize', keepInView);
-    if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', keepInView);
-        window.visualViewport.addEventListener('scroll', keepInView);
-    }
-}
-
-// Also initialize when a desktop window enters the mobile breakpoint.
-window.addEventListener('resize', function() {
-    if (window.innerWidth <= 768) createMobileMenu();
-});
 
 // ==================== 本地存储功能 ====================
 function setupLocalStorage(originalFetch, clientReady) {

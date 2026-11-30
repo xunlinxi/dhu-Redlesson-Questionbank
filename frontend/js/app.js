@@ -45,9 +45,8 @@ function isMultiSelect(type) {
 
 // ==================== 初始化 ====================
 document.addEventListener('DOMContentLoaded', async function() {
-    initPageLoader();
     initNavigation();
-    initUpload();
+    if (!window.STATIC_MODE) initUpload();
     document.getElementById('edit-options').addEventListener('input', event => {
         const row = event.target.closest('.option-edit');
         const item = row && editOptionsState.find(option => option.key === row.dataset.key);
@@ -77,7 +76,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     window.changeNavPage = changeNavPage;
     window.togglePanel = togglePanel;
 
-    initAnimations();
+    initScrollReveal();
     document.body.classList.add("ui-ready");
 });
 
@@ -194,7 +193,10 @@ function hideServerError() {
 
 // ==================== 导航 ====================
 function initNavigation() {
-    document.querySelectorAll('.nav-link').forEach(item => {
+    const menu = document.getElementById('site-menu');
+    menu.addEventListener('click', toggleMobileMenu);
+    window.matchMedia('(max-width: 768px)').addEventListener('change', closeMobileNav);
+    document.querySelectorAll('.site-link').forEach(item => {
         item.addEventListener('click', function() {
             const page = this.dataset.page;
             switchPage(page);
@@ -203,34 +205,36 @@ function initNavigation() {
     });
 
     document.addEventListener('pointerdown', function(event) {
-        if (window.innerWidth <= 768 && !event.target.closest('.nav-links, #gnavMenuBtn')) closeMobileNav();
+        if (window.innerWidth <= 768 && !event.target.closest('.site-nav, #site-menu')) closeMobileNav();
     });
     document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') closeMobileNav();
+        if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { closeMobileNav(); menu.focus(); }
     });
 }
 
 function setMobileNavOpen(open) {
-    const nav = document.querySelector('.nav-links');
-    const btn = document.getElementById('gnavMenuBtn');
+    const nav = document.querySelector('.site-nav');
+    const btn = document.getElementById('site-menu');
     if (!nav || !btn) return;
+    const restoreFocus = !open && nav.contains(document.activeElement) && window.matchMedia('(max-width: 768px)').matches;
     nav.classList.toggle('is-open', open);
-    nav.classList.remove('mobile-open');
     btn.classList.toggle('is-active', open);
     btn.setAttribute('aria-expanded', String(open));
-    if (open && window.positionMobileMenu) window.positionMobileMenu();
+    if (restoreFocus) btn.focus({preventScroll: true});
+    btn.querySelector('i').className = open ? 'fas fa-times' : 'fas fa-bars';
 }
-function toggleMobileNav() { toggleMobileMenu(); }
 function closeMobileNav() { setMobileNavOpen(false); }
 
 function switchPage(page) {
+    if (!document.getElementById(page + '-page')) return;
     if (currentPage === 'practice' && page !== 'practice') pausePracticeSession();
     closeQuestionNavigator();
     document.body.classList.remove('practice-focused', 'practice-configuring');
     document.documentElement.classList.remove('practice-focused');
-    window.keepMobileMenuInView?.();
-    document.querySelectorAll('.nav-link').forEach(item => {
+    document.querySelectorAll('.site-link').forEach(item => {
         item.classList.toggle('active', item.dataset.page === page);
+        if (item.dataset.page === page) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
     });
     
     // 切换页面
@@ -242,7 +246,6 @@ function switchPage(page) {
     currentPage = page;
     closeMobileNav();
     window.scrollTo({top:0, behavior:'instant'});
-    updateNavSurface();
     
     document.body.setAttribute('data-page', page);
     
@@ -353,140 +356,13 @@ async function loadBankChapters() {
             container.innerHTML = `
                 <div class="empty-state">
                     <i class="fas fa-inbox"></i>
-                    <p>暂无题库，请先导入题库</p>
+                    <p>${window.STATIC_MODE ? '暂无题库' : '暂无题库，请先导入题库'}</p>
                 </div>
             `;
         }
     } catch (error) {
         console.error('加载题库章节失败:', error);
     }
-}
-
-// ==================== 文件上传 ====================
-function initUpload() {
-    const uploadArea = document.getElementById('upload-area');
-    const fileInput = document.getElementById('file-input');
-
-    uploadArea.addEventListener('click', () => fileInput.click());
-
-    uploadArea.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadArea.classList.add('dragover');
-    });
-
-    uploadArea.addEventListener('dragleave', () => {
-        uploadArea.classList.remove('dragover');
-    });
-
-    uploadArea.addEventListener('drop', (e) => {
-        e.preventDefault();
-        uploadArea.classList.remove('dragover');
-        const files = e.dataTransfer.files;
-        if (files.length > 0) {
-            handleFileSelect(files[0]);
-        }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-        if (e.target.files.length > 0) {
-            handleFileSelect(e.target.files[0]);
-        }
-    });
-}
-
-let selectedImportFile = null;
-let importInFlight = false;
-
-function handleFileSelect(file) {
-    if (importInFlight) return;
-    const allowedTypes = ['.txt', '.doc', '.docx', '.pdf'];
-    const ext = '.' + file.name.split('.').pop().toLowerCase();
-    
-    if (!allowedTypes.includes(ext)) {
-        showToast('请选择 .txt、.doc、.docx 或 .pdf 格式的文件', 'error');
-        return;
-    }
-    
-    document.getElementById('file-name').textContent = file.name;
-    document.getElementById('selected-file').style.display = 'flex';
-    document.getElementById('import-btn').disabled = false;
-    
-    // 存储文件引用
-    selectedImportFile = file;
-}
-
-function clearFile() {
-    selectedImportFile = null;
-    document.getElementById('file-input').value = '';
-    document.getElementById('selected-file').style.display = 'none';
-    document.getElementById('import-btn').disabled = true;
-    document.getElementById('import-result').style.display = 'none';
-}
-
-async function importFile() {
-    if (importInFlight) return;
-    const file = selectedImportFile || document.getElementById('file-input').files[0];
-    if (!file) {
-        showToast('请先选择文件', 'error');
-        return;
-    }
-    importInFlight = true;
-    const bankName = document.getElementById('bank-name').value.trim();
-
-    // 显示进度
-    document.getElementById('import-progress').style.display = 'block';
-    document.getElementById('import-result').style.display = 'none';
-    document.getElementById('import-btn').disabled = true;
-
-    try {
-        let data;
-
-        if (window.STATIC_MODE || window.storageService.isLocalFile) {
-            const questions = await window.questionParser.parseFile(file);
-            const effectiveBankName = bankName || window.questionParser.presetBankName || file.name.replace(/\.[^/.]+$/, '');
-            const result = await window.storageService.importQuestions(effectiveBankName, questions);
-            data = result.success
-                ? {success: true, message: `成功导入 ${result.count} 道题目`, warnings: window.questionParser.warnings || []}
-                : result;
-        } else {
-            const formData = new FormData();
-            formData.append('file', file);
-            if (bankName) {
-                formData.append('bank_name', bankName);
-            }
-
-            const response = await fetch('/api/import', {
-                method: 'POST',
-                body: formData
-            });
-
-            data = await response.json();
-        }
-
-        document.getElementById('import-progress').style.display = 'none';
-        const resultDiv = document.getElementById('import-result');
-        resultDiv.style.display = 'block';
-
-        if (data.success) {
-            resultDiv.className = 'import-result success';
-            resultDiv.textContent = data.message + (data.warnings?.length ? '\n跳过 ' + data.warnings.length + ' 道无法判分的题目：\n' + data.warnings.join('\n') : '');
-            showToast(data.message, 'success');
-            clearFile();
-            resultDiv.style.display = 'block';
-            document.getElementById('bank-name').value = '';
-            loadStats();
-        } else {
-            resultDiv.className = 'import-result error';
-            resultDiv.textContent = data.error;
-            showToast(data.error, 'error');
-        }
-    } catch (error) {
-        document.getElementById('import-progress').style.display = 'none';
-        showToast('导入失败: ' + error.message, 'error');
-    }
-
-    importInFlight = false;
-    document.getElementById('import-btn').disabled = !selectedImportFile && !document.getElementById('file-input').files.length;
 }
 
 // ==================== 题库管理 ====================
@@ -523,10 +399,10 @@ async function loadBanks() {
             bankList.innerHTML = `
                 <div class="empty-state">
                     <i class="fas fa-inbox"></i>
-                    <p>暂无题库，请先导入题库</p>
-                    <button class="btn btn-primary" onclick="switchPage('import')">
+                    <p>${window.STATIC_MODE ? '暂无题库' : '暂无题库，请先导入题库'}</p>
+${window.STATIC_MODE ? '' : `                    <button class="btn btn-primary" onclick="switchPage('import')">
                         <i class="fas fa-upload"></i> 导入题库
-                    </button>
+                    </button>`}
                 </div>
             `;
         }
@@ -751,7 +627,7 @@ async function saveQuestion() {
         question: document.getElementById('edit-question').value.trim(),
         type: document.getElementById('edit-type').value,
         options: options,
-        answer: window.questionParser.answer(document.getElementById('edit-answer').value, document.getElementById('edit-type').value === 'judge', true)
+        answer: parseQuestionAnswer(document.getElementById('edit-answer').value, document.getElementById('edit-type').value === 'judge', true)
     };
     
     if (!updateData.question || !updateData.answer.length ||
@@ -885,7 +761,6 @@ function showPracticeSettings() {
     if (sessionActive) { showActivePractice(); resumePracticeSession(); return; }
     document.body.classList.remove('practice-focused');
     document.documentElement.classList.remove('practice-focused');
-    window.keepMobileMenuInView?.();
     document.body.classList.toggle('practice-configuring', currentPage === 'practice');
     updateDraftBanner();
     document.getElementById('practice-title').textContent = '刷题练习';
@@ -1488,7 +1363,6 @@ function showPracticeResult() {
     sessionActive = false;
     document.body.classList.remove('practice-focused');
     document.documentElement.classList.remove('practice-focused');
-    window.keepMobileMenuInView?.();
     closeQuestionNavigator();
     clearPracticeDraft();
     const resultTitle = document.getElementById('practice-title');
@@ -1702,7 +1576,6 @@ function confirmClearCache() {
                         localStorage.removeItem('quiz_progress');
                         clearPracticeDraft();
                         localStorage.removeItem('quiz_player_name');
-                        localStorage.removeItem('mobileMenuBtnPos');
                         showToast('本地缓存已清空', 'success');
                         loadStats();
                         loadBankChapters();
@@ -2307,27 +2180,6 @@ async function deleteProgress(progressId, silent = false) {
 }
 
 // ==================== 动画系统 ====================
-function initAnimations() {
-    initPageLoader();
-
-    initScrollReveal();
-
-
-    initNavScroll();
-    if (typeof featureCarousel !== 'undefined' && featureCarousel) featureCarousel.init();
-}
-
-function initPageLoader() {
-    var loader = document.getElementById('pageLoader');
-    if (!loader) return;
-    setTimeout(function() {
-        loader.classList.add('loaded');
-        setTimeout(function() {
-            if (loader.parentNode) loader.parentNode.removeChild(loader);
-        }, 600);
-    }, 1200);
-}
-
 function initParticles() {
     var container = document.getElementById('particlesBg');
     if (!container) return;
@@ -2438,17 +2290,6 @@ function initButtonRipple() {
             if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
         }, 600);
     });
-}
-
-function updateNavSurface() {
-    const nav = document.getElementById('topNav');
-    const opening = document.querySelector('.night-opening');
-    if (nav) nav.classList.toggle('on-paper', currentPage !== 'dashboard' || !opening || opening.getBoundingClientRect().bottom <= nav.offsetHeight);
-}
-function initNavScroll() {
-    updateNavSurface();
-    window.addEventListener('scroll', updateNavSurface, {passive:true});
-    window.addEventListener('resize', updateNavSurface);
 }
 
 var fcState = {
@@ -2576,6 +2417,6 @@ function updateCarouselDisplay() {
 }
 
 function toggleMobileMenu() {
-    const nav = document.querySelector('.nav-links');
+    const nav = document.querySelector('.site-nav');
     setMobileNavOpen(!nav?.classList.contains('is-open'));
 }

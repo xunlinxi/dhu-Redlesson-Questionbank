@@ -73,7 +73,6 @@ function showActivePractice() {
     document.getElementById('timer-display').style.display = sessionTimerEnabled ? 'flex' : 'none';
     document.body.classList.add('practice-focused');
     document.documentElement.classList.add('practice-focused');
-    if (typeof createMobileMenu === 'function') createMobileMenu();
     document.body.classList.remove('practice-configuring');
     window.scrollTo({top:0, behavior:'instant'});
     updateTimerDisplay();
@@ -138,7 +137,6 @@ function discardActivePractice() {
     currentProgressId = null; practiceFinishing = null; practiceFinished = false;
     document.body.classList.remove('practice-focused');
     document.documentElement.classList.remove('practice-focused');
-    window.keepMobileMenuInView?.();
     closeQuestionNavigator(); clearPracticeDraft();
 }
 function requestEndPractice() {
@@ -279,7 +277,6 @@ function layoutPracticeCard() {
         stage.dataset.fitDensity = density.toFixed(4);
         lastFitSignature = signature;
     }
-    window.keepMobileMenuInView?.();
 }
 function queuePracticeLayout() {
     if(layoutQueued)return;layoutQueued=true;

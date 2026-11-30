@@ -31,6 +31,8 @@ python -m venv .venv
 
 ## 静态网页版
 
+静态站点使用随版本发布的题库，支持刷题、错题复习和存档。需要导入文件时，请使用 Flask 版。
+
 修改 `frontend/` 后执行：
 
 ```powershell

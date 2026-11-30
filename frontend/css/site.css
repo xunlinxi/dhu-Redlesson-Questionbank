@@ -1,0 +1,178 @@
+/* The fixed header and the fitted practice card share the same viewport inset. */
+:root {
+    color-scheme: light;
+    --bar-height: calc(64px + env(safe-area-inset-top, 0px));
+    --paper: #f5f5fa;
+    --surface: #fcfbff;
+    --layer: #efedf8;
+    --ink: #22213c;
+    --muted: #5d5c73;
+    --line: #d7d4e4;
+    --signal: #6051aa;
+    --highlight: #bcf9d6;
+    --hero-sky: radial-gradient(ellipse at 82% 9%, #d4f4ed 0%, transparent 46%), linear-gradient(117deg, #efedff 0%, #e0dcfa 53%, #c3d9ed 100%);
+}
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #111322;
+    --surface: #1c1e33;
+    --layer: #282b43;
+    --ink: #f0eff9;
+    --muted: #b9b9d0;
+    --line: #44475f;
+    --signal: #c2b5ff;
+    --highlight: #9ce9c2;
+    --bg-dark: var(--paper); --bg-darker: #10101e;
+    --bg-card: var(--surface); --bg-card-solid: var(--surface); --bg-card-hover: var(--layer);
+    --text-primary: var(--ink); --text-secondary: var(--muted); --text-muted: #b0adc4;
+    --border-color: var(--line); --border-light: var(--line);
+    --teal: #98dec7; --accent: #a6e8cf; --accent-bright: #bef2d9;
+    --success: #9ce5ba; --danger: #ffb4b7; --warning: #efcc93;
+    --hero-sky: radial-gradient(ellipse at 81% 12%, #294651 0%, transparent 48%), linear-gradient(117deg, #17192e, #282742 62%, #1b3142);
+}
+body {background: var(--paper) !important; color: var(--ink);}
+.app-wrapper {padding-top: var(--bar-height);}
+.site-header {
+    position: fixed; inset: 0 0 auto; z-index: 99;
+    height: var(--bar-height); box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.site-bar {max-width: 1320px; padding: 0 36px; margin: auto; height: 100%; display: flex; align-items: center; gap: 12px;}
+.site-header button,.library-heading button {font: inherit; cursor: pointer; color: var(--ink); background: transparent; border: 0;}
+.site-bar .site-brand {display: inline-flex; align-items: center; gap: 10px; margin-right: auto; font-size: 21px; font-weight: 800; letter-spacing: -.05em;}
+.site-brand i {display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px 4px; background: var(--ink); color: var(--surface); font-size: 16px;}
+.site-nav {display: flex; align-items: center; gap: 3px;}
+.site-nav .site-link {padding: 8px 16px; border-radius: 30px; font-size: 14px; font-weight: 650;}
+.site-nav .site-link:hover,.site-header .theme-toggle:hover,.site-menu:hover {background: var(--layer);}
+.site-nav .site-link.active {background: var(--ink); color: var(--surface);}
+.site-header .theme-toggle,.site-header .site-menu {display: inline-flex; align-items: center; justify-content: center; height: 40px; border: 1px solid var(--line); border-radius: 24px;}
+.site-header .theme-toggle {width: 40px; color: var(--signal);}
+.site-header .site-menu {display: none; gap: 8px; padding: 0 15px; font-size: 14px;}
+.site-header button:focus-visible,.library-heading button:focus-visible {outline: 3px solid var(--signal); outline-offset: 2px;}
+.remote-mode .site-link[data-page="import"] {display: none;}
+html {scroll-padding-top: var(--bar-height);}
+.practice-focused #practice-page {
+    top: calc(var(--workspace-top, 0px) + var(--bar-height));
+    height: calc(var(--workspace-height, 100dvh) - var(--bar-height)) !important;
+    padding-top: 6px !important;
+}
+.night-opening {
+    position: relative; isolation: isolate; overflow: hidden; background: var(--hero-sky); border: 0;
+}
+.night-opening::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background-image: radial-gradient(circle, var(--signal) .8px, transparent 1px);
+    background-size: 17px 17px; opacity: .2; mask-image: linear-gradient(115deg, transparent 10%, #000);
+}
+.night-opening::after {
+    content: ''; position: absolute; bottom: 0; inset-inline: 0; height: 5px;
+    background: linear-gradient(105deg, #8c72d9 0% 52%, #e9a6c9 52% 74%, #8fd9c8 74%);
+}
+.night-opening .hero-section {min-height: 405px; padding: 28px 0 !important; grid-template-columns: 1.1fr 1fr;}
+.night-opening .hero-eyebrow {color: var(--signal); font: 650 14px/1.6 var(--font-main); letter-spacing: .13em; margin: 0 0 18px;}
+.hero-eyebrow::before {background: var(--signal);}
+.night-opening .hero-title {font-size: clamp(54px, 6vw, 88px) !important; color: var(--ink) !important; letter-spacing: -.065em !important;}
+.night-opening .hero-title em {display: inline; font-size: inherit; color: var(--signal); margin: 0; letter-spacing: inherit;}
+.night-opening .hero-subtitle {color: var(--muted) !important; line-height: 1.85 !important;}
+.night-opening .hero-actions .btn {border-radius: 30px !important; min-height: 44px;}
+.night-opening .hero-actions .btn-primary {background: var(--ink) !important; border-color: var(--ink) !important; color: var(--surface) !important;}
+.night-opening .hero-actions .btn-glass {background: transparent !important; border-color: var(--signal) !important; color: var(--ink) !important;}
+.lunar-stage {width: min(100%, 375px); justify-self: center;}
+.lunar-stage::before {content: ''; position: absolute; inset: 25% -12%; border: 1px solid var(--signal); border-radius: 50%; transform: rotate(-23deg); opacity: .42; z-index: -1;}
+.library-heading {display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px;}
+.library-heading h2 {font-size: clamp(23px, 3vw, 32px); font-weight: 750; color: var(--ink);}
+.library-heading button {color: var(--signal); font-size: 14px; font-weight: 650;}
+.library-band {background: var(--paper) !important; padding-top: 40px;}
+.page .section-header h1[data-heading]::before {color: var(--signal);}
+.page .btn-primary {background: #544993 !important; border-color: #544993 !important;}
+.page .bank-card {border-left-color: #a99bd1 !important;}
+@media (max-width: 768px) {
+    :root {--bar-height: calc(52px + env(safe-area-inset-top, 0px));}
+    .site-bar {padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); gap: 6px;}
+    .site-bar .site-brand {font-size: 18px;}
+    .site-brand i {width: 30px; height: 30px;}
+    .site-header .site-menu {display: inline-flex;}
+    .site-nav {
+        display: none; position: absolute; right: 12px; top: calc(100% + 6px);
+        width: min(245px, calc(100vw - 24px)); padding: 8px; border: 1px solid var(--line);
+        border-radius: 15px; box-shadow: 0 12px 30px #17152f30; background: var(--surface);
+        max-height: calc(100dvh - var(--bar-height) - 12px); overflow-y: auto;
+    }
+    .site-nav.is-open {display: grid; gap: 2px;}
+    .site-nav .site-link {text-align: left; min-height: 42px; border-radius: 9px;}
+    .night-opening .hero-section {min-height: 0; display: grid; grid-template-columns: 1fr; gap: 0; padding: 40px 0 32px !important;}
+    .night-opening .hero-copy {max-width: 100%;}
+    .night-opening .hero-title {font-size: clamp(40px, 9vw, 62px) !important;}
+    .night-opening .hero-subtitle {font-size: 13px !important; margin: 12px 0 18px !important;}
+    .night-opening .hero-eyebrow {font-size: 12px;}
+    .hero-actions {width: fit-content; max-width: 100%;}
+    .night-opening .hero-actions .btn {flex: none; white-space: nowrap; padding: 10px 16px !important;}
+    .lunar-stage {position: absolute; right: -30px; bottom: 0; width: clamp(116px, 29vw, 200px); opacity: .52; z-index: -1;}
+    .library-band {padding: 26px 16px;}
+    .practice-configuring #practice-page {padding-top: 16px;}
+    .practice-focused .practice-header-info {justify-content: flex-start;}
+    .page .bank-card {padding: 16px 14px 16px 44px !important;}
+    .bank-card::before {left: 12px; top: 17px;}
+}
+@media (max-height: 450px) { :root {--bar-height: calc(42px + env(safe-area-inset-top, 0px));} }
+
+
+/* Keep the distinction between a selected answer, a correct answer and an error. */
+html[data-theme="dark"] :is(.bank-card,.question-item,.question-card,.side-panel,.practice-settings,
+    .practice-result,.modal-content,.import-section,.sample-sheet,.progress-item,.ranking-item,.toast),
+html[data-theme="dark"] .library-band :is(.stats-strip,.bento-card),
+html[data-theme="dark"] .practice-focused #practice-area {
+    color: var(--ink) !important; background: var(--surface) !important; border-color: var(--line) !important;
+}
+html[data-theme="dark"] :is(.settings-card,.panel-header,.bank-chapter-group,.filter-bar,.option-item,
+    .result-option,.result-stat,.result-item,.result-question-detail,.result-question-header,.result-answer-info,
+    .practice-actions,.practice-configuring .practice-start-btn,.draft-banner,.practice-advanced,
+    .upload-area,.sample-sheet > div,.selected-file,.stats-preview,.compact-availability) {
+    color: var(--ink) !important; background: var(--layer) !important; border-color: var(--line) !important;
+}
+html[data-theme="dark"] :is(.btn-secondary,.btn-ghost,.btn-icon,.practice-start-btn,.form-control,
+    input:not([type=checkbox]):not([type=radio]),select,textarea,.nav-btn,.result-nav-btn,.option-btn) {
+    color: var(--ink) !important; background: var(--surface) !important; border-color: var(--line) !important;
+}
+html[data-theme="dark"] :is(.settings-card h3,.side-panel h3,.bank-name,.browser-header h2,
+    .practice-result h2,.modal-content h3,.import-guide h2,.bank-title,.question-content,
+    .result-question-content,.bento-card h3,.ranking-name,.option-text,.mode-name,
+    .stat-num,.result-value,.progress-info,#practice-quantity-summary) {color: var(--ink) !important;}
+html[data-theme="dark"] :is(.bank-semester,.bank-meta,.chapter-name,.question-chapter,.import-steps,
+    .question-id-badge,.stat-tag,.wm-row-label,.bento-card p,.wrongbook-hint,.modal-content p,
+    .import-guide p,.guide-label,.sample-sheet pre,.search-field,.question-pagination,.empty-state,
+    .empty-progress,.empty-ranking,.draft-banner p,.practice-advanced summary,.practice-header-info,
+    .upload-area p,label,.form-group label,.hint,.ranking-meta,.result-label) {color: var(--muted) !important;}
+html[data-theme="dark"] :is(.bank-count,.chapter-count,.question-type,.question-type.multi,.question-type.judge,
+    .option-key,.stat-icon-sm,.bento-icon,.timer-display,.nav-btn.current,.result-nav-btn.current) {
+    color: var(--highlight) !important; background: #253c3b !important; border-color: #42625b !important;
+}
+html[data-theme="dark"] :is(.btn-primary,.page .btn-primary) {background: #bfb1fb !important; border-color: #bfb1fb !important; color: #24203a !important;}
+html[data-theme="dark"] .option-btn:is(:hover,.selected) {background: #37334f !important; border-color: var(--signal) !important; box-shadow: inset 3px 0 var(--signal) !important;}
+html[data-theme="dark"] :is(.option-btn.correct,.option-item.correct-answer,.result-option.correct-answer,.nav-btn.correct,.result-nav-btn.correct,.import-result.success) {
+    background: #1c4237 !important; color: #c1f7d9 !important; border-color: #71bc97 !important;
+}
+html[data-theme="dark"] :is(.option-btn.wrong,.option-item.wrong-answer,.result-option.wrong-answer,.nav-btn.wrong,.result-nav-btn.wrong,.btn-danger,.import-result.error,.timer-display.warning) {
+    background: #482c3b !important; color: #ffcbcd !important; border-color: #ba7a8e !important;
+}
+html[data-theme="dark"] .option-btn.correct::after {color: #b4f6ce !important;}
+html[data-theme="dark"] .option-btn.wrong::after {color: #ffb8b8 !important;}
+html[data-theme="dark"] :is(.wm-row-num,.question-answer,.practice-advanced summary,.bank-chapter-title) {color: var(--highlight) !important;}
+html[data-theme="dark"] #quantity-feedback {color: #efcc93;}
+html[data-theme="dark"] .modal {background: #090a14b8 !important;}
+@media (max-width: 768px) {
+    .night-opening .hero-actions {flex-wrap: nowrap;}
+    .night-opening .hero-actions .btn {width: auto;}
+    .lunar-stage {right: -4px; top: 12px; bottom: auto; width: clamp(84px, 23vw, 145px); opacity: .94;}
+}
+@media (max-width: 768px) and (min-height: 451px) {
+    .practice-focused #practice-header-info {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+        align-items: center; gap: 4px 8px !important;
+    }
+    .practice-focused #practice-header-info > button {grid-row: 2; justify-content: center; margin: 0;}
+    .practice-focused #practice-header-info .timer-display {grid-column: 2; justify-self: center;}
+    .practice-focused #practice-header-info .score-info {grid-column: 3; justify-self: end;}
+}

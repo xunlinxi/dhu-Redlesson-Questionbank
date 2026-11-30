@@ -128,15 +128,6 @@
             Questions._data = next;
             return {success:true};
         },
-        async importQuestions(bankName, questions) {
-            await this.ensureLoaded();
-            const next = structuredClone(Questions._data);
-            const batch = questions.map((q, i) => ({...q, bank:bankName, id:'local_' + crypto.randomUUID()}));
-            next.banks = {...next.banks, [bankName]: {questions:batch, chapters:[...new Set(batch.map(q => q.chapter))], import_time:new Date().toLocaleString(), source_file:'本地导入'}};
-            if (!Storage.setQuestions(next)) return {success:false, error:'浏览器存储空间不足，原题库未改变'};
-            Questions._data = next;
-            return {success:true, count:batch.length};
-        },
         async getConfig() { return {success: true, config: Storage.getSettings()}; },
         async saveConfig(config) { Storage.setSettings(config); return { success: true }; },
         async clearAllCacheData() { ['RANKINGS','WRONGBOOK','PROGRESS','PLAYER_NAME'].forEach(key => localStorage.removeItem(Storage.KEYS[key])); return { success: true }; },
@@ -224,6 +215,11 @@
     
     async function handleApiCall(url, options) {
         const method = options.method || 'GET';
+        if (new URL(url, location.href).pathname === '/api/import') {
+            return new Response(JSON.stringify({success: false, error: '静态站点不提供题库导入'}), {
+                status: 405, headers: {'Content-Type': 'application/json'}
+            });
+        }
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : null;
         
         // 解析API路径

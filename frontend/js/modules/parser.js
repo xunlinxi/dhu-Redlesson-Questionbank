@@ -1,29 +1,11 @@
 /** Browser TXT/DOCX parser. */
 class QuestionParser {
-    async digest(buffer) {
-        const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
-        return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-    }
-
     async parseFile(file) {
-        this.presetBankName = '';
         this.warnings = [];
         if (!file || !file.size) throw new Error('文件为空，请选择包含题目的文件');
         if (file.size > 20 * 1024 * 1024) throw new Error('文件超过 20 MB，请拆分题库后导入');
         const ext = file.name.split('.').pop().toLowerCase();
         const buffer = await this.readFileAsArrayBuffer(file);
-        if (window.STATIC_MODE && ['doc', 'pdf', 'docx'].includes(ext) && globalThis.crypto?.subtle) {
-            const hash = await this.digest(buffer);
-            const response = await fetch('./data/questions.json');
-            if (response.ok) {
-                const data = await response.json();
-                const preset = Object.entries(data.banks).find(([, bank]) => bank.source_sha256 === hash);
-                if (preset) {
-                    this.presetBankName = preset[0];
-                    return preset[1].questions;
-                }
-            }
-        }
         if (ext === 'doc' || ext === 'pdf') throw new Error('此文件请使用 Flask 网页版导入，或另存为 DOCX / TXT');
         if (ext === 'docx') return this.parseDocx(buffer);
         if (ext === 'txt') return this.parseText(this.detectEncodingAndDecode(buffer));
@@ -36,18 +18,8 @@ class QuestionParser {
         catch (_) { throw new Error('无法读取 DOCX，请确认文件未损坏、未加密，且不是重命名的 DOC 文件'); }
         return this.parseText(result.value);
     }
-    normalize(text) {
-        return text.replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-    }
-    answer(text, judge = false, editing = false) {
-        const value = this.normalize(text).replace(/[?？]/g, '').trim();
-        if (/^(对|正确|√|✓|true)$/i.test(value) || (/^T$/i.test(value) && (judge || !editing))) return ['对'];
-        if (/^(错|错误|×|✗|false)$/i.test(value) || (judge && /^F$/i.test(value))) return ['错'];
-        const letters = editing ? /^[A-Z](?:[\s、,，;；]*[A-Z])*$/i : /^[A-H](?:[\s、,，;；]*[A-H])*$/i;
-        return letters.test(value) ? [...new Set(value.toUpperCase().match(/[A-Z]/g))] : [];
-    }
     parseText(text) {
-        const lines = this.normalize(text).replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).flatMap(line => {
+        const lines = normalizeQuestionText(text).replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).flatMap(line => {
             // Only split a pasted next question inside an option line, never decimal numbers in a stem.
             const embedded = line.match(/\s+(\d{2,4}[、．.]\s*.*?[（(]\s*[A-H?？ ]+\s*[）)]\s*)$/);
             return embedded && /^[A-Ha-h][.．、]/.test(line.trim()) ? [line.slice(0, embedded.index), embedded[1]] : [line];
@@ -76,7 +48,7 @@ class QuestionParser {
             const standalone = line.match(/^(?:正确|参考)?答案\s*[:：]?\s*(.+)$/);
             const onlyBracket = line.match(/^[（(]\s*([^（）()]+)\s*[）)]$/);
             if (standalone || onlyBracket || (current.type === 'judge' && /^(对|错|正确|错误|√|✓|×|✗|true|false|T|F)$/i.test(line))) {
-                const answer = this.answer(standalone?.[1] || onlyBracket?.[1] || line, current.type === 'judge');
+                const answer = parseQuestionAnswer(standalone?.[1] || onlyBracket?.[1] || line, current.type === 'judge');
                 if (answer.length) { current.answer = answer; return; }
             }
             if (/^(?:答案)?解析\s*[:：]/.test(line)) { analysis = true; current.analysis = line.replace(/^(?:答案)?解析\s*[:：]\s*/, ''); return; }
@@ -84,7 +56,7 @@ class QuestionParser {
             // Replace only actual answer tokens; English abbreviations remain part of the stem.
             line = line.replace(/[（(]\s*([^（）()]+)\s*[）)]/g, (whole, raw) => {
                 if (Object.keys(current.options).length) return whole;
-                const answer = this.answer(raw, current.type === 'judge');
+                const answer = parseQuestionAnswer(raw, current.type === 'judge');
                 if (!answer.length) return whole;
                 current.answer = answer;
                 if (answer[0] === '对' || answer[0] === '错') current.type = 'judge';

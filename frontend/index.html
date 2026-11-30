@@ -4,76 +4,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script src="js/theme.js"></script>
     <title>炸红题库</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/mobile.css">
     <link rel="stylesheet" href="css/cosmic.css">
     <link rel="stylesheet" href="css/editorial.css">
     <link rel="stylesheet" href="css/workspace.css">
+    <link rel="stylesheet" href="css/site.css">
     <meta name="theme-color" content="#091c29">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
 </head>
 
 <body>
-    <div class="page-loader" id="pageLoader">
-        <div class="loader-content">
-            <div class="loader-icon"><i class="fas fa-book-open"></i></div>
-            <div class="loader-text">LOADING</div>
-            <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+    <header class="site-header" id="topNav">
+        <div class="site-bar">
+            <button class="site-brand" type="button" onclick="switchPage('dashboard')" aria-label="炸红题库首页"><i aria-hidden="true" class="fas fa-book-open"></i>炸红题库</button>
+            <nav class="site-nav" id="primary-navigation" aria-label="主导航">
+                <button type="button" class="site-link active" data-page="dashboard" aria-current="page">首页</button>
+                <button type="button" class="site-link" data-page="practice">刷题练习</button>
+                <button type="button" class="site-link" data-page="manage">题库</button>
+                <button type="button" class="site-link" data-page="wrongbook">错题本</button>
+                <!-- import-only -->
+                <button type="button" class="site-link" data-page="import">导入题库</button>
+                <!-- /import-only -->
+            </nav>
+            <button class="theme-toggle" type="button" id="theme-toggle" aria-label="夜间模式" aria-pressed="false" title="夜间模式"><i class="fas fa-moon" aria-hidden="true"></i></button>
+            <button class="site-menu" type="button" id="site-menu" aria-controls="primary-navigation" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i>菜单</button>
         </div>
-    </div>
-
+    </header>
     <div class="app-wrapper">
-        <header class="top-nav" id="topNav">
-            <div class="nav-inner">
-                <div class="nav-brand float-animation" onclick="switchPage('dashboard')">
-                    <i class="fas fa-book-open"></i>
-                    <span>炸红题库</span>
-                </div>
-                <nav class="nav-links" id="primary-navigation" aria-label="主导航">
-                    <a role="button" tabindex="0" class="nav-link active" data-page="dashboard">
-                        <i class="fas fa-home"></i><span>首页</span>
-                    </a>
-                    <a role="button" tabindex="0" class="nav-link" data-page="import">
-                        <i class="fas fa-upload"></i><span>导入</span>
-                    </a>
-                    <a role="button" tabindex="0" class="nav-link" data-page="manage">
-                        <i class="fas fa-database"></i><span>题库</span>
-                    </a>
-                    <a role="button" tabindex="0" class="nav-link" data-page="wrongbook">
-                        <i class="fas fa-times-circle"></i><span>错题本</span>
-                    </a>
-                    <a role="button" tabindex="0" class="nav-link" data-page="practice">
-                        <i class="fas fa-pen"></i><span>刷题</span>
-                    </a>
-                    <button class="nav-position-reset" type="button" onclick="resetMobileMenuPosition()">↺ 重置导航位置</button>
-                </nav>
-            </div>
-        </header>
-
         <main class="main-content">
             <div id="dashboard-page" class="page active">
-                <div class="night-opening">                <section class="hero-section" aria-labelledby="hero-heading">
-                    <div class="hero-copy">
-                        <div class="hero-eyebrow">DHU / KNOWLEDGE EXPLORATION</div>
-                        <h1 class="hero-title" id="hero-heading">让每一次练习<em>都有回响。</em></h1>
-                        <p class="hero-subtitle">从一道题开始，点亮你的知识宇宙。<br>习概 · 毛概 · 思修 · 近代史 · 马原，一站练习与复盘。</p>
-                        <div class="hero-actions">
-                            <button class="btn btn-primary" onclick="switchPage('practice')">开始刷题 <span aria-hidden="true">↗</span></button>
-                            <button class="btn btn-glass" onclick="switchPage('import')">导入题库 <span aria-hidden="true">＋</span></button>
+                <div class="night-opening">
+                    <section class="hero-section" aria-labelledby="hero-heading">
+                        <div class="hero-copy">
+                            <p class="hero-eyebrow">东华大学 · 政治理论课程</p>
+                            <h1 class="hero-title" id="hero-heading">红课<em>练习室</em></h1>
+                            <p class="hero-subtitle">习概、毛概、思法、近代史、马原<br>按章练习，或用一场模拟考试检验掌握程度。</p>
+                            <div class="hero-actions">
+                                <button class="btn btn-primary" onclick="switchPage('practice')">开始刷题 <span aria-hidden="true">↗</span></button>
+                                <button class="btn btn-glass" onclick="switchPage('manage')">浏览题库</button>
+                            </div>
                         </div>
-                        <div class="hero-footnote"><span></span>每一小步，都离掌握更近一点</div>
-                    </div>
-                    <div class="lunar-stage" aria-hidden="true">
-                        <img class="lunar-art" src="img/illustrations/study-moon.svg" width="480" height="480" alt="" fetchpriority="high">
-                        <div class="orbit-caption">EXPLORE · PRACTICE · GROW</div>
-                        <div class="study-ticket"><small>YOUR NEXT CHAPTER</small><strong>今天，也进步一点。</strong><span class="ticket-number">01</span></div>
-                    </div>
-                </section>
-</div>
-                <section class="paper-band" id="features-section"><div class="section-inner"><div class="chapter-heading"><span class="chapter-number">01 / DHU STUDY</span><h2><span>FEATURES</span><strong>功能特色</strong></h2><p>从整理资料到完成复盘，找到适合自己的学习方式。</p></div><div class="portal-grid"><button type="button" class="portal-card" onclick="switchPage('practice')"><div class="portal-visual"><span class="portal-number">01</span><img src="img/illustrations/feature-practice.svg" width="288" height="240" alt="" loading="lazy"></div><div class="portal-copy"><span class="portal-tag">4 种练习模式</span><h3>按自己的节奏练习</h3><p>随机、顺序、模拟考试，从熟悉知识到检验掌握。</p><span class="portal-link">开始练习<span aria-hidden="true">↗</span></span></div></button><button type="button" class="portal-card" onclick="switchPage('import')"><div class="portal-visual"><span class="portal-number">02</span><img src="img/illustrations/feature-import.svg" width="288" height="240" alt="" loading="lazy"></div><div class="portal-copy"><span class="portal-tag">多格式导入</span><h3>把题库装进口袋</h3><p>导入 TXT 与 Word 文档，把复习资料整理成可练习的题目。</p><span class="portal-link">导入题库<span aria-hidden="true">↗</span></span></div></button><button type="button" class="portal-card" onclick="switchPage('wrongbook')"><div class="portal-visual"><span class="portal-number">03</span><img src="img/illustrations/feature-review.svg" width="288" height="240" alt="" loading="lazy"></div><div class="portal-copy"><span class="portal-tag">专注查漏补缺</span><h3>让错题成为线索</h3><p>保留薄弱知识点，再练一次，让每次复盘都有收获。</p><span class="portal-link">打开错题本<span aria-hidden="true">↗</span></span></div></button></div></div></section>
-                <section class="study-interlude"><div><span>SMALL STEPS, REAL PROGRESS</span><h2>练习 · 复盘 · 再出发</h2><p>不用一次记住所有。把每一道题，变成下一次的底气。</p></div><div class="interlude-orbit" aria-hidden="true"><span>知</span></div></section>
-                <section class="paper-band library-band"><div class="section-inner"><div class="chapter-heading"><span class="chapter-number">02 / DHU STUDY</span><h2><span>YOUR LIBRARY</span><strong>学习概览</strong></h2><p>题库、章节与错题，在这里一目了然。</p></div>                <section class="stats-strip stagger-in">
+                        <div class="lunar-stage" aria-hidden="true">
+                            <img class="lunar-art" src="img/illustrations/study-moon.svg" width="480" height="480" alt="" fetchpriority="high">
+                        </div>
+                    </section>
+                </div>
+                <section class="paper-band library-band"><div class="section-inner">
+                    <div class="library-heading"><h2>学习概览</h2><button type="button" onclick="switchPage('wrongbook')">我的错题本 <span aria-hidden="true">↗</span></button></div>
+                    <section class="stats-strip stagger-in">
                     <div class="stat-pill glow-card">
                         <div class="stat-icon-sm"><i class="fas fa-database"></i></div>
                         <div class="stat-num" id="total-banks">0</div>
@@ -135,6 +116,7 @@
 </div></section>
             </div>
 
+            <!-- import-only -->
             <div id="import-page" class="page">
                 <div class="section-header">
                     <button class="btn btn-ghost" onclick="switchPage('dashboard')">
@@ -147,7 +129,7 @@
                     <div class="upload-area" id="upload-area" role="button" tabindex="0" aria-label="选择题库文件">
                         <i class="fas fa-cloud-upload-alt"></i>
                         <p>拖拽文件到此处或点击上传</p>
-                        <p class="hint">支持 TXT、DOC、DOCX 和文本型 PDF<br><small>支持 UTF-8 / GBK / UTF-16；静态站点可识别本版五份原件，其他 DOC 和 PDF 请用 Flask 版导入。单文件不超过 20 MB。同名导入会替换原题库。</small></p>
+                        <p class="hint">支持 TXT、DOC、DOCX 和文本型 PDF<br><small>支持 UTF-8 / GBK / UTF-16；DOC 和 PDF 请通过 Flask 服务导入。单文件不超过 20 MB。同名导入会替换原题库。</small></p>
                         <input type="file" id="file-input" accept=".txt,.doc,.docx,.pdf" hidden>
                     </div>
                     <div class="import-form">
@@ -185,6 +167,7 @@ B. 选项二
 3、判断内容（对）</pre></div><p>也支持“答案：A”单独一行。旧版 DOC 在离线端请先另存为 DOCX 或 TXT。</p></aside></div>
             </div>
 
+            <!-- /import-only -->
             <div id="manage-page" class="page">
                 <div class="section-header">
                     <button class="btn btn-ghost" onclick="switchPage('dashboard')">
@@ -246,7 +229,7 @@ B. 选项二
                         <button class="btn btn-secondary btn-small" onclick="saveCurrentProgress()" title="保存进度">
                             <i class="fas fa-save"></i> 保存
                         </button>
-                        <span id="practice-nav-dock" class="practice-nav-dock" aria-hidden="true"></span>
+
                     </div>
                 </div>
 
@@ -475,7 +458,7 @@ B. 选项二
 
             <div class="footer-fence" aria-hidden="true"></div>
             <footer class="study-footer">
-                <div><strong>炸红题库</strong><span>DHU / 每一小步，都算数。</span></div>
+                <div><strong>炸红题库</strong></div>
                 <button class="btn btn-ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部 ↑</button>
             </footer>
 
@@ -528,17 +511,14 @@ B. 选项二
     <script src="js/lib/mammoth.browser.min.js"></script>
     <script src="js/lib/dexie.min.js"></script>
     <script src="js/modules/storage.js"></script>
+    <script src="js/modules/answer.js"></script>
+    <script src="js/modules/import.js"></script>
     <script src="js/modules/parser.js"></script>
     <script src="js/app.js"></script>
     <script src="js/modules/workspace-ui.js"></script>
     <script src="js/modules/practice-session.js"></script>
     <script src="js/mobile.js"></script>
 
-    <button aria-label="打开导航菜单" aria-expanded="false" aria-controls="primary-navigation" class="gnav-menu-btn" id="gnavMenuBtn" onclick="toggleMobileMenu()">
-        <div class="menu-lines">
-            <span></span><span></span><span></span>
-        </div>
-    </button>
 </body>
 
 </html>
