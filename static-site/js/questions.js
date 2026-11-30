@@ -53,6 +53,17 @@ const Questions = {
         }
     },
 
+    async loadPreset(options) {
+        const response = await fetch('./data/questions.json', options);
+        if (!response.ok) throw new Error('预置题库下载失败，请联网后重试');
+        const data = {...await response.json(), _version: this.DATA_VERSION};
+        if (!this._isValidCache(data) || !Object.keys(data.banks).length ||
+            Object.values(data.banks).some(bank => !bank.questions.length)) {
+            throw new Error('预置题库数据不完整，请稍后重试');
+        }
+        return data;
+    },
+
     async _doInit() {
         try {
             const cached = Storage.getQuestions();
@@ -63,17 +74,12 @@ const Questions = {
                 return true;
             }
 
-            const response = await fetch('./data/questions.json');
-            if (response.ok) {
-                const data = {...await response.json(), _version: this.DATA_VERSION};
-                if (cached?._version === 2 && cached.banks) this.migratePreviousBanks(cached, data);
-                if (!this._isValidCache(data)) throw new Error('预置题库格式无效');
-                this._data = data;
-                this._loaded = true;
-                Storage.setQuestions(this._data);
-                console.log('从文件加载题库数据，共 ' + this.getTotalCount() + ' 题');
-                return true;
-            }
+            const data = await this.loadPreset();
+            if (cached?._version === 2 && cached.banks) this.migratePreviousBanks(cached, data);
+            this._data = data;
+            this._loaded = true;
+            Storage.setQuestions(data);
+            return true;
         } catch (e) {
             console.error('加载题库失败:', e);
         }

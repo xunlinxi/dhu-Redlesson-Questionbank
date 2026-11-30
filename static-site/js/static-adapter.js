@@ -123,10 +123,17 @@
         async getConfig() { return {success: true, config: Storage.getSettings()}; },
         async saveConfig(config) { Storage.setSettings(config); return { success: true }; },
         async clearAllCacheData() {
-            for (const key of ['RANKINGS', 'WRONGBOOK', 'PROGRESS', 'PLAYER_NAME']) {
-                localStorage.removeItem(Storage.KEYS[key]);
+            await Questions._loadingPromise;
+            const preset = await Questions.loadPreset({cache: 'no-store'});
+            if (!Storage.setQuestions(preset)) throw new Error('预置题库写入失败，请检查浏览器存储空间');
+            Questions._data = preset;
+            Questions._loaded = true;
+            for (const key of Object.values(Storage.KEYS)) {
+                if (key !== Storage.KEYS.QUESTIONS) localStorage.removeItem(key);
             }
             localStorage.removeItem(PRACTICE_DRAFT_KEY);
+            localStorage.removeItem('quiz_color_theme');
+            localStorage.removeItem('mobileMenuBtnPos');
             return {success: true};
         },
         async getRankings() {

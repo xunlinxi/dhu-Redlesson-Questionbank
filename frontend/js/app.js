@@ -1467,21 +1467,27 @@ async function saveSettings() {
 
 function confirmClearCache() {
     const serverRecords = !window.STATIC_MODE && !window.storageService.isLocalFile && isLocalClient;
-    const message = serverRecords
+    const message = window.STATIC_MODE
+        ? '将重新载入全部预置题库，恢复误删的题库和题目，覆盖本机题库修改及自建题库，并清除错题本、成绩、存档、草稿、昵称和偏好设置。'
+        : serverRecords
         ? '清除当前浏览器的练习草稿和本地学习记录。服务器上的错题、排名和存档保留。'
         : '清除当前浏览器的错题本、成绩排名、练习存档、自动草稿和练习昵称。题库与主题设置保留。';
-    showConfirmModal('清空本地缓存', message + (sessionActive ? '当前练习也将结束。' : ''), async () => {
+    showConfirmModal(window.STATIC_MODE ? '恢复静态站点初始状态' : '清空本地缓存', message + (sessionActive ? '当前练习也将结束。' : ''), async () => {
         try {
             const result = await window.storageService.clearAllCacheData();
             if (!result.success) throw new Error(result.error);
             discardActivePractice();
+            if (window.STATIC_MODE) {
+                window.location.reload();
+                return;
+            }
             document.getElementById('player-name').value = '';
             switchPage('dashboard');
             showToast('本地学习缓存已清空', 'success');
         } catch (error) {
             showToast('清空缓存失败：' + error.message, 'error');
         }
-    }, {confirmText: '确认清空'});
+    }, {confirmText: window.STATIC_MODE ? '确认恢复' : '确认清空'});
 }
 
 // ==================== 工具函数 ====================
