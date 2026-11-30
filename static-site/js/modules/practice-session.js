@@ -283,6 +283,8 @@ function queuePracticeLayout() {
     requestAnimationFrame(()=>{layoutQueued=false;layoutPracticeCard()});
 }
 function openQuestionNavigator() {
+    renderQuestionNav();
+    document.querySelector('#question-nav-panel .panel-content').scrollTop = 0;
     document.body.classList.add('question-nav-open');
     document.getElementById('question-nav-panel').classList.remove('collapsed');
     openAccessibleDialog('question-nav-panel','#close-question-nav');

@@ -575,17 +575,9 @@ class StorageService {
                     await this.db.wrongbook.clear();
                     await this.db.progress.clear();
                 });
-            } else {
-                const rankings = await this.clearRankings();
-                if (!rankings.success) return rankings;
-                const wrongbook = await (await fetch('/api/wrongbook', {method: 'DELETE'})).json();
-                if (!wrongbook.success) return wrongbook;
-                const progress = await this.getProgressList();
-                if (!progress.success) return progress;
-                for (const item of progress.progress_list) {
-                    const result = await this.deleteProgress(item.id);
-                    if (!result.success) return result;
-                }
+            }
+            for (const key of ['quiz_rankings', 'quiz_wrongbook', 'quiz_progress', 'quiz_player_name', PRACTICE_DRAFT_KEY]) {
+                localStorage.removeItem(key);
             }
             return { success: true };
         } catch (e) {

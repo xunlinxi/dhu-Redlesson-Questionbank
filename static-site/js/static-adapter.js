@@ -120,17 +120,15 @@
             }
             return {success:true, questions:selected};
         },
-        async deleteBank(bankName) {
-            await this.ensureLoaded();
-            const next = structuredClone(Questions._data);
-            delete next.banks[bankName];
-            if (!Storage.setQuestions(next)) return {success:false, error:'存储空间不足，删除未保存'};
-            Questions._data = next;
-            return {success:true};
-        },
         async getConfig() { return {success: true, config: Storage.getSettings()}; },
         async saveConfig(config) { Storage.setSettings(config); return { success: true }; },
-        async clearAllCacheData() { ['RANKINGS','WRONGBOOK','PROGRESS','PLAYER_NAME'].forEach(key => localStorage.removeItem(Storage.KEYS[key])); return { success: true }; },
+        async clearAllCacheData() {
+            for (const key of ['RANKINGS', 'WRONGBOOK', 'PROGRESS', 'PLAYER_NAME']) {
+                localStorage.removeItem(Storage.KEYS[key]);
+            }
+            localStorage.removeItem(PRACTICE_DRAFT_KEY);
+            return {success: true};
+        },
         async getRankings() {
             const data = Rankings.getAll();
             const rankings = (data.rankings || []).map(r => ({ name: r.playerName || r.name || '匿名', total: r.totalCount || r.total || 0, correct: r.correctCount || r.correct || 0, wrong: (r.totalCount || r.total || 0) - (r.correctCount || r.correct || 0), accuracy: r.accuracy || 0, time_spent: r.duration || r.time_spent || 0, time_display: r.timeDisplay || r.time_display || '', date: r.createTime || r.date || new Date().toISOString() }));
@@ -215,7 +213,11 @@
     
     async function handleApiCall(url, options) {
         const method = options.method || 'GET';
-        if (new URL(url, location.href).pathname === '/api/import') {
+        const pathname = new URL(url, location.href).pathname;
+        if (method === 'DELETE' && /^\/api\/banks(?:\/|$)/.test(pathname)) {
+            return new Response(JSON.stringify({success: false, error: '静态站点不提供题库删除'}), {status: 405, headers: {'Content-Type': 'application/json'}});
+        }
+        if (pathname === '/api/import') {
             return new Response(JSON.stringify({success: false, error: '静态站点不提供题库导入'}), {
                 status: 405, headers: {'Content-Type': 'application/json'}
             });

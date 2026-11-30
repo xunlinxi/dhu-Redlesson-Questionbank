@@ -12,7 +12,7 @@
             button.title = dark ? '切换到日间模式' : '切换到夜间模式';
             button.firstElementChild.className = dark ? 'fas fa-sun' : 'fas fa-moon';
         }
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141629' : '#fcfbff');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0c0c0c' : '#fcfbff');
     }
     apply();
     system.addEventListener('change', apply);

@@ -193,6 +193,18 @@ function hideServerError() {
 
 // ==================== 导航 ====================
 function initNavigation() {
+    const header = document.getElementById('topNav');
+    const syncHeaderHeight = () => {
+        document.documentElement.style.setProperty('--bar-height', header.getBoundingClientRect().height + 'px');
+    };
+    syncHeaderHeight();
+    if (window.ResizeObserver) {
+        new ResizeObserver(syncHeaderHeight).observe(header, {box: 'border-box'});
+    } else {
+        window.addEventListener('resize', syncHeaderHeight);
+        document.fonts?.ready.then(syncHeaderHeight);
+    }
+
     const menu = document.getElementById('site-menu');
     menu.addEventListener('click', toggleMobileMenu);
     window.matchMedia('(max-width: 768px)').addEventListener('change', closeMobileNav);
@@ -388,9 +400,9 @@ async function loadBanks() {
                             <button class="btn btn-secondary btn-small" onclick="browseBank('${escapeAttr(bank.name)}')">
                                 <i class="fas fa-eye"></i> 查看
                             </button>
-                            <button class="btn btn-danger btn-small" onclick="confirmDeleteBank('${escapeAttr(bank.name)}')">
+                            ${window.STATIC_MODE ? '' : `<button class="btn btn-danger btn-small" onclick="confirmDeleteBank('${escapeAttr(bank.name)}')">
                                 <i class="fas fa-trash"></i> 删除
-                            </button>
+                            </button>`}
                         </div>
                     </div>
                 </div>
@@ -533,6 +545,7 @@ function toggleBackMode(checked) {
 }
 
 function confirmDeleteBank(bankName) {
+    if (window.STATIC_MODE) return;
     showConfirmModal(
         '删除题库',
         `确定要删除题库"${bankName}"吗？该操作不可恢复。`,
@@ -873,134 +886,50 @@ async function restartWithSameSettings() {
     }
 }
 
-// 渲染题目导航（分组显示单选和多选，支持可切换分页）
-function renderQuestionNav() {
-    const grid = document.getElementById('question-nav-grid');
-    
-    // 分离单选和多选题
-    const singleQuestions = [];
-    const multiQuestions = [];
-    const judgeQuestions = [];
-    practiceQuestions.forEach((q, i) => {
-        if (q.type === 'judge') { judgeQuestions.push({index:i, question:q});
-        } else if (q.type === 'multi') {
-            multiQuestions.push({ index: i, question: q });
-        } else {
-            singleQuestions.push({ index: i, question: q });
-        }
-    });
-    
-    // 合并所有题目用于分页
-    const allItems = [...singleQuestions, ...multiQuestions, ...judgeQuestions];
-    const totalPages = Math.ceil(allItems.length / NAV_PAGE_SIZE);
-    
-    // 确保当前页码有效
-    if (navCurrentPage < 1) navCurrentPage = 1;
-    if (navCurrentPage > totalPages) navCurrentPage = totalPages;
-    if (totalPages === 0) navCurrentPage = 1;
-    
-    // 自动切换到包含当前题目的页面（仅在非手动切换时）
-    if (!manualNavPageChange) {
-        const currentItemIndex = allItems.findIndex(item => item.index === currentQuestionIndex);
-        if (currentItemIndex >= 0) {
-            const targetPage = Math.floor(currentItemIndex / NAV_PAGE_SIZE) + 1;
-            if (targetPage !== navCurrentPage) {
-                navCurrentPage = targetPage;
-            }
-        }
+// 每页覆盖连续的题号，页内按题型分组。
+function renderQuestionNav(page = Math.floor(currentQuestionIndex / NAV_PAGE_SIZE) + 1) {
+    const total = practiceQuestions.length;
+    const pages = Math.max(1, Math.ceil(total / NAV_PAGE_SIZE));
+    navCurrentPage = Math.min(pages, Math.max(1, page));
+    const start = (navCurrentPage - 1) * NAV_PAGE_SIZE;
+    const items = practiceQuestions.slice(start, start + NAV_PAGE_SIZE);
+    const select = document.getElementById('answer-card-page');
+    if (select.options.length !== pages) {
+        select.replaceChildren(...Array.from({length: pages}, (_, i) =>
+            new Option(`第 ${i + 1} / ${pages} 页`, String(i + 1))));
     }
-    
-    // 计算当前页的题目范围
-    const startIdx = (navCurrentPage - 1) * NAV_PAGE_SIZE;
-    const endIdx = Math.min(startIdx + NAV_PAGE_SIZE, allItems.length);
-    const pageItems = allItems.slice(startIdx, endIdx);
-    
-    let html = '';
-    
-    // 分页控制（如果有多页）
-    if (totalPages > 1) {
-        html += '<div class="nav-pagination">';
-        html += `<button class="nav-page-btn ${navCurrentPage <= 1 ? 'disabled' : ''}" onclick="changeNavPage(${navCurrentPage - 1})" ${navCurrentPage <= 1 ? 'disabled' : ''}><i class="fas fa-chevron-left"></i></button>`;
-        
-        // 页码按钮
-        for (let p = 1; p <= totalPages; p++) {
-            const active = p === navCurrentPage ? 'active' : '';
-            html += `<button class="nav-page-num ${active}" onclick="changeNavPage(${p})">${p}</button>`;
-        }
-        
-        html += `<button class="nav-page-btn ${navCurrentPage >= totalPages ? 'disabled' : ''}" onclick="changeNavPage(${navCurrentPage + 1})" ${navCurrentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-chevron-right"></i></button>`;
-        html += '</div>';
-    }
-    
-    // 找出当前页中单选和多选的分界
-    let currentSection = null;
-    
-    pageItems.forEach((item) => {
-        const itemType = item.question.type;
-        
-        // 检查是否需要添加分组标题
-        if (currentSection !== itemType) {
-            // 关闭上一个分组
-            if (currentSection !== null) {
-                html += '</div></div>';
-            }
-            
-            // 开始新分组
-            currentSection = itemType;
-            const totalCount = itemType === 'judge' ? judgeQuestions.length : itemType === 'multi' ? multiQuestions.length : singleQuestions.length;
-            const title = getTypeLabel(itemType);
-            html += `<div class="nav-section"><div class="nav-section-title ${itemType === 'multi' ? 'multi' : ''}">${title} (${totalCount}题)</div>`;
-            html += '<div class="nav-section-grid">';
-        }
-        
-        const result = questionResults[item.index];
-        let statusClass = '';
+    select.value = String(navCurrentPage);
+    const pager = document.getElementById('answer-card-pagination');
+    pager.hidden = pages === 1;
+    document.getElementById('answer-card-prev').disabled = navCurrentPage === 1;
+    document.getElementById('answer-card-next').disabled = navCurrentPage === pages;
+    document.getElementById('answer-card-range').textContent = total ? `第 ${start + 1}–${start + items.length} 题` : '';
+
+    const sections = {single: [], multi: [], judge: []};
+    items.forEach((q, offset) => {
+        const index = start + offset;
+        const result = questionResults[index];
+        let status = result?.userAnswer?.length ? 'selected' : '';
         if (result?.answered) {
-            // 已提交答案
-            if (isExamMode) {
-                // 模拟考试模式：仅标记已答（蓝色）
-                statusClass = 'answered';
-            } else if (result.isCorrect === true) {
-                statusClass = 'answered correct';
-            } else if (result.isCorrect === false) {
-                statusClass = 'answered wrong';
-            } else {
-                statusClass = 'answered';
-            }
-        } else if (result?.userAnswer?.length > 0) {
-            // 已选择但未提交（蓝色）
-            statusClass = 'selected';
+            status = 'answered';
+            if (!isExamMode && result.isCorrect !== null) status += result.isCorrect ? ' correct' : ' wrong';
         }
-        const current = item.index === currentQuestionIndex ? 'current' : '';
-        const multiClass = getTypeClass(item.question.type);
-        html += `<button class="nav-btn ${multiClass} ${statusClass} ${current}" onclick="goToQuestion(${item.index})">${item.index + 1}</button>`;
+        const current = index === currentQuestionIndex;
+        const button = `<button type="button" class="nav-btn ${status}${current ? ' current' : ''}" ${current ? 'aria-current="step"' : ''} onclick="goToQuestion(${index})">${index + 1}</button>`;
+        (sections[q.type] || sections.single).push(button);
     });
-    
-    // 关闭最后一个分组
-    if (currentSection !== null) {
-        html += '</div></div>';
-    }
-    
-    grid.innerHTML = html;
-    
-    // 更新已答题数
-    const answeredCount = questionResults.filter(r => r.answered).length;
-    document.getElementById('answered-count').textContent = answeredCount;
-    document.getElementById('nav-total').textContent = practiceQuestions.length;
+    document.getElementById('question-nav-grid').innerHTML = Object.entries(sections)
+        .filter(([, buttons]) => buttons.length)
+        .map(([type, buttons]) => `<section class="nav-section"><h3 class="nav-section-title">${getTypeLabel(type)}</h3><div class="nav-section-grid">${buttons.join('')}</div></section>`).join('');
+    document.getElementById('answered-count').textContent = questionResults.filter(r => r.answered).length;
+    document.getElementById('nav-total').textContent = total;
 }
 
-// 切换答题卡页面
-let manualNavPageChange = false; // 标记是否是手动切换页面
-
 function changeNavPage(page) {
-    const allCount = practiceQuestions.length;
-    const totalPages = Math.ceil(allCount / NAV_PAGE_SIZE);
-    
-    if (page >= 1 && page <= totalPages) {
-        navCurrentPage = page;
-        manualNavPageChange = true; // 标记为手动切换
-        renderQuestionNav();
-        manualNavPageChange = false; // 渲染完成后重置
+    renderQuestionNav(Number(page));
+    document.querySelector('#question-nav-panel .panel-content').scrollTop = 0;
+    if (document.activeElement === document.body || document.activeElement?.disabled) {
+        document.getElementById('answer-card-page').focus({preventScroll: true});
     }
 }
 
@@ -1536,56 +1465,23 @@ async function saveSettings() {
     }
 }
 
-function clearAllData() {
-    showConfirmModal(
-        '清空所有数据',
-        '确定要清空所有题库数据吗？该操作不可恢复！',
-        async () => {
-            try {
-                // 获取所有题库并删除
-                const data = await window.storageService.getBanks();
-                if (!data.success) throw new Error(data.error);
-                for (const bank of data.banks) {
-                    const result = await window.storageService.deleteBank(bank.name);
-                    if (!result.success) throw new Error(result.error);
-                }
-                showToast('题库已清空', 'success');
-                loadStats();
-                loadBankChapters();
-            } catch (error) {
-                showToast('清空数据失败: ' + error.message, 'error');
-            }
-        }
-    );
-}
-
 function confirmClearCache() {
-    showConfirmModal(
-        '清空本地缓存',
-        '此操作将清空排行榜、错题本、做题进度等本地缓存数据，题库内容不会被删除。是否继续？',
-        () => {
-            showConfirmModal(
-                '二次确认',
-                '确定要清空所有本地缓存吗？此操作不可恢复！',
-                async () => {
-                    try {
-                        const result = await window.storageService.clearAllCacheData();
-                        if (!result.success) throw new Error(result.error);
-                        localStorage.removeItem('quiz_rankings');
-                        localStorage.removeItem('quiz_wrongbook');
-                        localStorage.removeItem('quiz_progress');
-                        clearPracticeDraft();
-                        localStorage.removeItem('quiz_player_name');
-                        showToast('本地缓存已清空', 'success');
-                        loadStats();
-                        loadBankChapters();
-                    } catch (error) {
-                        showToast('清空缓存失败: ' + error.message, 'error');
-                    }
-                }
-            );
+    const serverRecords = !window.STATIC_MODE && !window.storageService.isLocalFile && isLocalClient;
+    const message = serverRecords
+        ? '清除当前浏览器的练习草稿和本地学习记录。服务器上的错题、排名和存档保留。'
+        : '清除当前浏览器的错题本、成绩排名、练习存档、自动草稿和练习昵称。题库与主题设置保留。';
+    showConfirmModal('清空本地缓存', message + (sessionActive ? '当前练习也将结束。' : ''), async () => {
+        try {
+            const result = await window.storageService.clearAllCacheData();
+            if (!result.success) throw new Error(result.error);
+            discardActivePractice();
+            document.getElementById('player-name').value = '';
+            switchPage('dashboard');
+            showToast('本地学习缓存已清空', 'success');
+        } catch (error) {
+            showToast('清空缓存失败：' + error.message, 'error');
         }
-    );
+    }, {confirmText: '确认清空'});
 }
 
 // ==================== 工具函数 ====================

@@ -409,13 +409,17 @@ B. 选项二
                             </div>
                         </div>
                         <div class="side-panel collapsible-panel" id="question-nav-panel" tabindex="-1" aria-label="答题卡" style="display: none;">
-                            <div class="panel-header" onclick="togglePanel('question-nav-panel')">
-                                <span><i class="fas fa-th"></i> 答题卡</span><button id="close-question-nav" class="btn btn-ghost" onclick="event.stopPropagation();closeQuestionNavigator()" aria-label="关闭答题卡">关闭</button>
-                                <div class="panel-header-right">
-                                    <span class="nav-stats"><span id="answered-count">0</span>/<span id="nav-total">0</span></span>
-                                    <i class="fas fa-chevron-down toggle-icon"></i>
-                                </div>
+                            <div class="panel-header">
+                                <span><i class="fas fa-th" aria-hidden="true"></i> 答题卡</span>
+                                <span class="nav-stats">已答 <span id="answered-count">0</span>/<span id="nav-total">0</span></span>
+                                <button type="button" id="close-question-nav" class="btn btn-ghost" onclick="closeQuestionNavigator()" aria-label="关闭答题卡">关闭</button>
                             </div>
+                            <nav id="answer-card-pagination" aria-label="答题卡分页" hidden>
+                                <button type="button" id="answer-card-prev" onclick="changeNavPage(navCurrentPage - 1)">上一页</button>
+                                <select id="answer-card-page" aria-label="选择答题卡页码" onchange="changeNavPage(this.value)"></select>
+                                <button type="button" id="answer-card-next" onclick="changeNavPage(navCurrentPage + 1)">下一页</button>
+                            </nav>
+                            <div id="answer-card-range" aria-live="polite"></div>
                             <div class="panel-content">
                                 <div class="question-nav-grid" id="question-nav-grid"></div>
                             </div>
@@ -459,7 +463,10 @@ B. 选项二
             <div class="footer-fence" aria-hidden="true"></div>
             <footer class="study-footer">
                 <div><strong>炸红题库</strong></div>
-                <button class="btn btn-ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部 ↑</button>
+                <div class="footer-actions">
+                    <button type="button" class="btn btn-ghost" onclick="confirmClearCache()">清空本地缓存</button>
+                    <button class="btn btn-ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部 ↑</button>
+                </div>
             </footer>
 
         <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" tabindex="-1">
