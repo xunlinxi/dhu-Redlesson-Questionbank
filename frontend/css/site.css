@@ -232,3 +232,16 @@ html[data-theme="dark"] .modal {background: #000000bf !important;}
     font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
 }
 .bank-title:has(.bank-term-tag) {flex-wrap: wrap;}
+
+/* Inactive settings remain readable in either theme. */
+#practice-settings :is(input, select, button):disabled {
+    cursor: not-allowed; color: #686870 !important;
+    background: #e9e9ed !important; border-color: #d2d2d8 !important;
+    opacity: 1; -webkit-text-fill-color: currentColor;
+}
+#practice-settings label:has(input:disabled) {color: #686870 !important;}
+html[data-theme="dark"] #practice-settings :is(input, select, button):disabled {
+    color: #96969c !important; background: #202022 !important; border-color: #39393d !important;
+}
+html[data-theme="dark"] #practice-settings label:has(input:disabled) {color: #96969c !important;}
+#practice-settings input[type="checkbox"]:disabled {filter: grayscale(1); opacity: .65;}

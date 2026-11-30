@@ -62,10 +62,18 @@ function changeQuestionPage(scope,delta) {
 function updateQuantitySummary() {
     const sequence=document.getElementById('practice-mode').value==='sequence';
     const total=sequence?Object.values(availableQuestionCounts).reduce((a,b)=>a+b,0):['single','multi','judge'].reduce((sum,t)=>sum+(Number(document.getElementById('practice-'+t+'-count').value)||0),0);
-    document.getElementById('practice-quantity-summary').textContent=availabilityReady?`本次 ${total} 题`:'正在读取可用题量…';
-    document.getElementById('start-practice-btn').disabled=sessionStarting||!availabilityReady||!total;
+    const needsBank = sequence && !document.getElementById('practice-bank').value;
+    document.getElementById('practice-quantity-summary').textContent=needsBank?'请选择题库':availabilityReady?`本次 ${total} 题`:'正在读取可用题量…';
+    document.getElementById('start-practice-btn').disabled=sessionStarting||needsBank||!availabilityReady||!total;
 }
 function reconcileQuestionCounts() {
+    const mode = document.getElementById('practice-mode').value;
+    const sequence = mode === 'sequence';
+    const bank = document.getElementById('practice-bank');
+    const chapter = document.getElementById('practice-chapter');
+    bank.options[0].textContent = sequence ? '请选择题库' : '全部题库';
+    chapter.disabled = !bank.value || mode === 'wrong' || chapter.options.length <= 1;
+    document.getElementById('practice-time').disabled = !document.getElementById('enable-timer').checked;
     const adjustments=[];
     for(const type of ['single','multi','judge']) {
         const input=document.getElementById('practice-'+type+'-count');
@@ -73,17 +81,21 @@ function reconcileQuestionCounts() {
         const requested=Math.max(0,Math.floor(Number(input.dataset.requestedCount ?? input.value)||0));
         input.dataset.requestedCount=requested;
         input.max=available;
-        input.disabled=available===0;
-        input.value=Math.min(requested,available);
+        input.disabled=sequence || !availabilityReady || available===0;
+        input.value=sequence ? available : Math.min(requested,available);
         document.getElementById('available-'+type).textContent=available;
-        if(requested>available)adjustments.push(`${getTypeLabel(type)}可用 ${available} 题，已调整为 ${available}`);
+        if(!sequence && availabilityReady && requested>available)adjustments.push(`${getTypeLabel(type)}可用 ${available} 题，已调整为 ${available}`);
     }
-    document.getElementById('quantity-feedback').textContent=adjustments.join('；');
+    const count = type => Number(document.getElementById('practice-' + type + '-count').value);
+    document.getElementById('shuffle-options').disabled = !availabilityReady || count('single') + count('multi') === 0;
+    document.getElementById('shuffle-questions').disabled = !sequence || !availabilityReady || count('single') + count('multi') + count('judge') < 2;
+    document.getElementById('quantity-feedback').textContent = sequence && bank.value && availabilityReady
+        ? '顺序做题使用当前范围内的全部题目。' : adjustments.join('；');
     updateQuantitySummary();
 }
 async function refreshPracticeAvailability() {
     const revision=++availabilityRevision;
-    availabilityReady=false;updateQuantitySummary();
+    availabilityReady=false;reconcileQuestionCounts();
     const mode=document.getElementById('practice-mode').value;
     const bank=document.getElementById('practice-bank').value;
     const chapter=document.getElementById('practice-chapter').value;
@@ -94,7 +106,7 @@ async function refreshPracticeAvailability() {
             if(!data.success)throw new Error(data.error||'无法读取错题数量');
             const groups=bank?[data.stats[bank]].filter(Boolean):Object.values(data.stats);
             groups.forEach(group=>Object.keys(counts).forEach(type=>counts[type]+=Number(group[type])||0));
-        } else {
+        } else if (mode !== 'sequence' || bank) {
             const data=await window.storageService.getQuestions({bank,chapter});
             if(!data.success)throw new Error(data.error||'无法读取题量');
             data.questions.forEach(q=>{if(q.type in counts)counts[q.type]++});
@@ -150,6 +162,9 @@ function initWorkspaceControls() {
     ['single','multi','judge'].forEach(type=>{
         const input=document.getElementById('practice-'+type+'-count');
         input.addEventListener('input',()=>{input.dataset.requestedCount=input.value;reconcileQuestionCounts()});
+    });
+    document.getElementById('enable-timer').addEventListener('change', () => {
+        document.getElementById('practice-time').disabled = !document.getElementById('enable-timer').checked;
     });
     const settings=document.getElementById('practice-settings');
     const advanced=document.getElementById('practice-advanced');

@@ -731,22 +731,11 @@ async function loadPracticeOptions() {
             console.warn('loadPracticeOptions: 题库数据异常', data);
         }
         
-        // 绑定题库选择事件
         select.onchange = () => {
             loadPracticeChapters();
-            if (document.getElementById('practice-mode').value === 'wrong') {
-                updateWrongQuestionStats();
-            } else {
-                updateAvailableStats();
-            }
+            refreshPracticeAvailability();
         };
-        
-        // 初始加载统计
-        if (document.getElementById('practice-mode').value === 'wrong') {
-            updateWrongQuestionStats();
-        } else {
-            updateAvailableStats();
-        }
+        onPracticeModeChange();
     } catch (error) {
         console.error('加载题库选项失败:', error);
     }
@@ -771,16 +760,9 @@ async function loadPracticeChapters() {
         }
     }
     
-    select.onchange = function() {
-        if (document.getElementById('practice-mode').value === 'wrong') {
-            updateWrongQuestionStats();
-        } else {
-            updateAvailableStats();
-        }
-    };
+    select.onchange = refreshPracticeAvailability;
+    reconcileQuestionCounts();
 }
-
-async function updateAvailableStats() { return refreshPracticeAvailability(); }
 
 function showPracticeSettings() {
     if (sessionActive) { showActivePractice(); resumePracticeSession(); return; }
@@ -861,9 +843,11 @@ async function restartWithSameSettings() {
         if (document.getElementById('practice-chapter')) {
             document.getElementById('practice-chapter').value = lastPracticeSettings.chapter || '';
         }
-        for (const type of ['single', 'multi', 'judge']) {
-            const input = document.getElementById('practice-' + type + '-count');
-            input.dataset.requestedCount = input.value = lastPracticeSettings[type + 'Count'] || 0;
+        if (lastPracticeSettings.mode !== 'sequence') {
+            for (const type of ['single', 'multi', 'judge']) {
+                const input = document.getElementById('practice-' + type + '-count');
+                input.dataset.requestedCount = input.value = lastPracticeSettings[type + 'Count'] || 0;
+            }
         }
         document.getElementById('shuffle-questions').checked = !!lastPracticeSettings.shuffleQuestions;
         document.getElementById('enable-timer').checked = lastPracticeSettings.enableTimer;
@@ -1665,16 +1649,8 @@ function escapeAttr(text) {
 function onPracticeModeChange() {
     const mode = document.getElementById('practice-mode').value;
     
-    const shuffleQuestionsRow = document.getElementById('shuffle-questions-row');
     const startBtn = document.getElementById('start-practice-btn');
-    const singleCountInput = document.getElementById('practice-single-count');
-    const multiCountInput = document.getElementById('practice-multi-count');
-    
-    // 顺序做题模式显示打乱题目选项
-    if (shuffleQuestionsRow) {
-        shuffleQuestionsRow.style.display = mode === 'sequence' ? 'block' : 'none';
-    }
-    
+
     // 更新按钮文字
     const modeNames = {
         'random': '开始刷题',
@@ -1684,21 +1660,13 @@ function onPracticeModeChange() {
     };
     startBtn.innerHTML = `<i class="fas fa-play"></i> ${modeNames[mode] || '开始'}`;
     
-    // 错题模式下更新可用题数
-    if (mode === 'wrong') {
-        updateWrongQuestionStats();
-    } else {
-        updateAvailableStats();
-    }
+    refreshPracticeAvailability();
 
     var statsTitle = document.querySelector('#stats-preview h3');
     if (statsTitle) {
         statsTitle.textContent = mode === 'wrong' ? '错题统计' : '题库统计';
     }
 }
-
-// 更新错题数量统计
-async function updateWrongQuestionStats() { return refreshPracticeAvailability(); }
 
 // 根据模式开始练习
 function startPracticeByMode() {

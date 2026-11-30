@@ -241,21 +241,21 @@ B. 选项二
                                 <div class="settings-card">
                                     <h3>选择题库</h3>
                                     <select id="practice-bank" class="form-control">
-                                        <option value="">全部题库</option>
+                                        <option value="">请选择题库</option>
                                     </select>
                                 </div>
                                 <div class="settings-card">
                                     <h3>选择章节</h3>
-                                    <select id="practice-chapter" class="form-control">
+                                    <select id="practice-chapter" disabled class="form-control">
                                         <option value="">全部章节</option>
                                     </select>
                                 </div>
                                 <div class="settings-card">
                                     <h3>做题模式</h3>
                                     <select id="practice-mode" class="form-control" onchange="onPracticeModeChange()">
+                                        <option value="sequence" selected>顺序做题</option>
                                         <option value="random">随机抽题</option>
                                         <option value="exam">模拟考试</option>
-                                        <option value="sequence">顺序做题</option>
                                         <option value="wrong">错题练习</option>
                                     </select>
                                 </div>
@@ -266,20 +266,20 @@ B. 选项二
                                     <div class="question-config">
                                         <div class="config-row">
                                             <label>单选题数量</label>
-                                            <input type="number" id="practice-single-count" class="form-control" value="30" min="0" max="500">
+                                            <input type="number" id="practice-single-count" disabled class="form-control" value="30" min="0" max="500">
                                         </div>
                                         <div class="config-row">
                                             <label>多选题数量</label>
-                                            <input type="number" id="practice-multi-count" class="form-control" value="20" min="0" max="500">
+                                            <input type="number" id="practice-multi-count" disabled class="form-control" value="20" min="0" max="500">
                                         </div>
                                         <div class="config-row">
                                             <label>判断题数量</label>
-                                            <input type="number" id="practice-judge-count" class="form-control" value="10" min="0" max="500">
+                                            <input type="number" id="practice-judge-count" disabled class="form-control" value="10" min="0" max="500">
                                         </div>
                                         <div class="config-row">
                                             <label><input type="checkbox" id="shuffle-options" checked> 随机打乱选项</label>
                                         </div>
-                                        <div class="config-row" id="shuffle-questions-row" style="display: none;">
+                                        <div class="config-row" id="shuffle-questions-row">
                                             <label><input type="checkbox" id="shuffle-questions"> 打乱题目顺序</label>
                                         </div>
                                     </div>
@@ -288,11 +288,11 @@ B. 选项二
                                     <h3>限时设置</h3>
                                     <div class="timer-config">
                                         <div class="config-row">
-                                            <label><input type="checkbox" id="enable-timer" checked> 启用限时</label>
+                                            <label><input type="checkbox" id="enable-timer"> 启用限时</label>
                                         </div>
                                         <div class="config-row">
                                             <label>答题时间（分钟）</label>
-                                            <input type="number" id="practice-time" class="form-control" value="30" min="1" max="180">
+                                            <input type="number" id="practice-time" disabled class="form-control" value="30" min="1" max="180">
                                         </div>
                                     </div>
                                 </div>
@@ -312,8 +312,8 @@ B. 选项二
                             <details class="practice-advanced" id="practice-advanced"><summary>更多设置 · 章节、限时与昵称</summary></details>
                             <p id="quantity-feedback" role="status"></p>
                             <div class="practice-start-btn"><strong id="practice-quantity-summary" aria-live="polite">正在读取可用题量…</strong>
-                                <button class="btn btn-primary btn-large" id="start-practice-btn" onclick="startPracticeByMode()">
-                                    <i class="fas fa-play"></i> 开始刷题
+                                <button class="btn btn-primary btn-large" id="start-practice-btn" disabled onclick="startPracticeByMode()">
+                                    <i class="fas fa-play"></i> 开始做题
                                 </button>
                             </div>
                         </div>
