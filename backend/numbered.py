@@ -5,7 +5,7 @@ NUMBER = re.compile(r'^(\d+)\s*[.．、)）]\s*')
 SECTION = re.compile(r'^(?:[一二三四五六七八九十\d]+[、.．]\s*)?(单项选择题|多项选择题|单选题|多选题|判断题)\s*[:：]?$')
 CHAPTER = re.compile(r'^(?:导\s*论$|第[一二三四五六七八九十百\d]+章)')
 LETTERS = str.maketrans('ＡＢＣＤＥＦＧＨａｂｃｄｅｆｇｈ', 'ABCDEFGHabcdefgh')
-OPTION = re.compile(r'(?<![A-Za-z])([A-Ha-h])(?:[.．、:：)）]\s*|(?<!\S.)(?=\s|[\u3400-\u9fff《“]))')
+OPTION = re.compile(r'(?<![A-Za-z])([A-Ha-h])(?:[.．、:：)）]\s*|(?<!\S.)(?=\s|[0-9\u3400-\u9fff《“]))')
 TOKEN = r'[A-Ha-h](?:[\s、，,；;]*[A-Ha-h])*|对|错|正确|错误|√|×|✓|✗|true|false'
 BRACKET = re.compile(r'[（(]\s*(' + TOKEN + r')\s*[）)]', re.I)
 EXPLICIT = re.compile(r'(?:正确|参考)?答案\s*[:：]\s*(' + TOKEN + r')\s*$', re.I)
@@ -36,7 +36,7 @@ def blocks(lines):
         yield current
 
 
-def parse_block(chapter, kind, number, lines, bank):
+def parse_block(chapter, kind, number, lines, bank, *, allow_unkeyed=False):
     text = '\n'.join(lines)
     explicit = EXPLICIT.search(text)
     if explicit:
@@ -65,13 +65,18 @@ def parse_block(chapter, kind, number, lines, bank):
         answers = ['对' if answer.lower() in ('正确','对','√','✓','true') else '错']
     else:
         answers = list(dict.fromkeys(re.findall('[A-H]', answer.upper())))
+    unkeyed = (allow_unkeyed and not answer and kind == 'multi' and number == '103'
+               and clean(stem) == '坚持（）是保障和改善民生的重要方针。'
+               and options == {'A': '尽力而为', 'B': '量力而行', 'C': '守住底线', 'D': '完善制度'})
+    if unkeyed:
+        answers = ['无']
     if not clean(stem) or not answers:
         raise ValueError('缺少题干或答案')
     if kind == 'judge':
         if options or answers not in (['对'], ['错']):
             raise ValueError('判断题格式不完整')
     elif (len(options) < 2 or list(options) != list('ABCDEFGH'[:len(options)])
-          or not all(options.values()) or not set(answers) <= options.keys()):
+          or not all(options.values()) or (not unkeyed and not set(answers) <= options.keys())):
         raise ValueError('选项不连续、为空或与答案不符：' + ''.join(options))
     elif len(answers) > 1:
         kind = 'multi'

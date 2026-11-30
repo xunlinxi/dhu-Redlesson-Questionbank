@@ -3,7 +3,7 @@
     color-scheme: light;
     --nav-button-min: 40px;
     --nav-padding-y: 11px;
-    --bar-height: calc(var(--nav-button-min) + 2 * var(--nav-padding-y) + env(safe-area-inset-top, 0px) + 1px);
+    --bar-height: calc(var(--nav-button-min) + 2 * var(--nav-padding-y) + 1px);
     --paper: #f5f5fa;
     --surface: #fcfbff;
     --layer: #efedf8;
@@ -44,7 +44,6 @@ body {background: var(--paper) !important; color: var(--ink);}
 .site-header {
     position: fixed; inset: 0 0 auto; z-index: 99;
     box-sizing: border-box;
-    padding-top: env(safe-area-inset-top, 0px);
     background: var(--surface); border-bottom: 1px solid var(--line);
 }
 .site-bar {max-width: 1320px; padding: var(--nav-padding-y) 36px; margin: auto; display: flex; align-items: center; gap: 12px;}
@@ -226,3 +225,10 @@ html[data-theme="dark"] .modal {background: #000000bf !important;}
     .night-opening .hero-eyebrow {margin-bottom: 10px;}
     .study-footer {flex-wrap: wrap; gap: 10px;}
 }
+.bank-term-tag {
+    display: inline-block; width: fit-content; max-width: 100%;
+    margin: 3px 0; padding: 2px 9px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--layer); color: var(--signal);
+    font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.bank-title:has(.bank-term-tag) {flex-wrap: wrap;}

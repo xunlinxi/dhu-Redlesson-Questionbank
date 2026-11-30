@@ -110,7 +110,7 @@ class QuestionsModel:
                 elif (edited.get('type') not in ('single', 'multi')
                       or (edited['type'] == 'single' and len(answer) != 1)
                       or len(options) < 2 or any(not isinstance(v, str) or not v.strip() for v in options.values())
-                      or any(a not in options for a in answer)):
+                      or (answer != ['无'] and any(a not in options for a in answer))):
                     raise ValueError('题型、选项与答案不匹配')
                 data['questions'][i] = edited
                 QuestionsModel.save(data)

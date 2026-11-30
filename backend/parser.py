@@ -30,6 +30,7 @@ BANK_CODE_MAP = {
     '思想道德与法治': '03',
     '思修': '03',
     '中国近代史纲要': '04',
+    '中国近现代史纲要': '04',
     '纲要': '04',
     '近代史': '04',
     '马克思主义基本原理': '05',
@@ -64,7 +65,7 @@ def parse_semester_from_filename(filename):
     import re
     
     # 匹配 2025-2026-1 或 2025-2026（一）格式
-    match = re.search(r'(\d{4})-(\d{4})[-—]?[（(]?([一二12])[）)]?', filename)
+    match = re.search(r'(\d{4})-(\d{4})[-—_]?[（(]?([一二12])[）)]?', filename)
     if match:
         start_year = match.group(1)
         end_year = match.group(2)
@@ -260,12 +261,42 @@ class QuestionParser:
     def read_docx(self, file_path):
         """读取.docx文件"""
         # Read paragraphs and table cells in document order, including nested tables.
+        from docx.opc.constants import RELATIONSHIP_TYPE as RT
         from docx.oxml.ns import qn
         from docx.text.paragraph import Paragraph
         doc = Document(file_path)
+        try:
+            numbering = doc.part.part_related_by(RT.NUMBERING).element
+        except KeyError:
+            numbering = None
+        lists = {}
+        if numbering is not None:
+            # Only single-level numbered/lettered lists produce question/option labels.
+            for item in numbering.findall(qn('w:num')):
+                abstract = item.find(qn('w:abstractNumId')).get(qn('w:val'))
+                levels = numbering.xpath(f'w:abstractNum[@w:abstractNumId="{abstract}"]/w:lvl')
+                if len(levels) != 1:
+                    continue
+                level = levels[0]
+                fmt_node = level.find(qn('w:numFmt'))
+                text_node = level.find(qn('w:lvlText'))
+                fmt = fmt_node.get(qn('w:val')) if fmt_node is not None else 'decimal'
+                template = text_node.get(qn('w:val'), '') if text_node is not None else ''
+                if fmt not in ('decimal', 'upperLetter', 'lowerLetter') or '%1' not in template:
+                    continue
+                start = item.find(f"{qn('w:lvlOverride')}/{qn('w:startOverride')}")
+                if start is None:
+                    start = level.find(qn('w:start'))
+                lists[item.get(qn('w:numId'))] = (fmt, template, int(start.get(qn('w:val'))) if start is not None else 1)
         lines = []
         for paragraph in doc.element.body.iter(qn('w:p')):
             text = Paragraph(paragraph, doc).text
+            ids = paragraph.xpath('./w:pPr/w:numPr/w:numId/@w:val')
+            if ids and ids[0] in lists:
+                fmt, template, value = lists[ids[0]]
+                label = str(value) if fmt == 'decimal' else chr(ord('A') + (value - 1) % 26) * ((value - 1) // 26 + 1)
+                text = template.replace('%1', label.lower() if fmt == 'lowerLetter' else label) + ' ' + text
+                lists[ids[0]] = (fmt, template, value + 1)
             lines.extend(line.strip() for line in text.splitlines() if line.strip())
         return self._split_embedded_questions(lines)
 
@@ -650,6 +681,8 @@ class QuestionParser:
         
         # 从文件名提取
         name_from_file = os.path.splitext(filename)[0]
+        if re.fullmatch(r'.+_\d{4}-\d{4}_[12]', name_from_file):
+            return name_from_file
         if '马原理' in name_from_file:
             return '马克思主义基本原理'
         
@@ -739,9 +772,10 @@ class QuestionParser:
             warnings = []
             year, semester, display = parse_semester_from_filename(os.path.basename(file_path))
             namespace = hashlib.sha256(bank_name.encode()).hexdigest()[:12]
+            allow_unkeyed = extracted_name == '习近平新时代中国特色社会主义思想概论_2025-2026_2'
             for index, (chapter, kind, number, body) in enumerate(blocks(lines)):
                 try:
-                    question = parse_block(chapter, kind, number, body, bank_name)
+                    question = parse_block(chapter, kind, number, body, bank_name, allow_unkeyed=allow_unkeyed)
                 except ValueError as error:
                     warnings.append(f'{chapter} 第 {number} 题：{error}')
                     continue

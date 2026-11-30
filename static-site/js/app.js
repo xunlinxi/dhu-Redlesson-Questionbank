@@ -334,6 +334,18 @@ async function loadWrongBookOverview() {
 }
 
 // 加载按题库分组的章节分布
+function bankPresentation(name, semester = '') {
+    const match = name.match(/^(.+)_(\d{4}-\d{4})_([12])$/);
+    const title = match ? match[1] : name;
+    const term = match ? `${match[2]}学年 第${match[3]}学期` :
+        semester.replace(/学年\s*第([一二12])学期/, (_, n) => '学年 第' + ({一: 1, 二: 2}[n] || n) + '学期');
+    return {
+        title: escapeHtml(title),
+        badge: term ? `<span class="bank-term-tag">${escapeHtml(term)}</span>` : '',
+        label: term ? title + ' · ' + term : title
+    };
+}
+
 async function loadBankChapters() {
     try {
         // 使用 StorageService 统一调用
@@ -355,7 +367,7 @@ async function loadBankChapters() {
                     <div class="bank-chapter-group">
                         <div class="bank-title">
                             <i class="fas fa-book"></i>
-                            ${escapeHtml(bankName)}
+                            ${bankPresentation(bankName).title} ${bankPresentation(bankName).badge}
                             <span class="bank-count">(共${bankData.total}题)</span>
                         </div>
                         <div class="chapter-list">
@@ -388,8 +400,8 @@ async function loadBanks() {
             bankList.innerHTML = data.banks.map(bank => `
                 <div class="bank-card">
                     <div class="bank-info" onclick="browseBank('${escapeAttr(bank.name)}')">
-                        <div class="bank-name">${escapeHtml(bank.name)}</div>
-                        ${bank.semester ? `<div class="bank-semester">${escapeHtml(bank.semester)}</div>` : ''}
+                        <div class="bank-name">${bankPresentation(bank.name).title}</div>
+                        ${bankPresentation(bank.name, bank.semester).badge}
                         <div class="bank-meta">
                             导入时间: ${escapeHtml(bank.import_time)} | 源文件: ${escapeHtml(bank.source_file)}
                         </div>
@@ -435,7 +447,7 @@ function showBankList() {
 
 async function browseBank(bankName) {
     currentBankName = bankName;
-    document.getElementById('current-bank-name').textContent = bankName;
+    document.getElementById('current-bank-name').textContent = bankPresentation(bankName).label;
     document.getElementById('bank-list').style.display = 'none';
     document.getElementById('question-browser').style.display = 'block';
     
@@ -490,10 +502,10 @@ async function loadQuestions() {
             questionList.innerHTML = data.questions.map((q, index) => {
                 const answerSet = new Set(q.answer || []);
                 const optionEntries = Object.entries(q.options || {});
-                const visibleOptions = isBackMode && answerSet.size > 0
+                const visibleOptions = isBackMode && !hasNoAnswer(q) && answerSet.size > 0
                     ? optionEntries.filter(([key]) => answerSet.has(key))
                     : optionEntries;
-                const answerBlock = isBackMode ? '' : `
+                const answerBlock = isBackMode && !hasNoAnswer(q) ? '' : `
                     <div class="question-answer">
                         <i class="fas fa-check-circle"></i> 正确答案: ${escapeHtml(q.answer.join(''))}
                     </div>`;
@@ -645,7 +657,7 @@ async function saveQuestion() {
     
     if (!updateData.question || !updateData.answer.length ||
         (updateData.type === 'single' && updateData.answer.length !== 1) ||
-        (updateData.type !== 'judge' && (Object.keys(options).length < 2 || updateData.answer.some(a => !options[a]))) ||
+        (updateData.type !== 'judge' && (Object.keys(options).length < 2 || (!hasNoAnswer(updateData) && updateData.answer.some(a => !options[a])))) ||
         (updateData.type === 'judge' && !['对','错'].includes(updateData.answer[0]))) {
         showToast('请填写题干、完整选项和有效答案；判断题使用对/错', 'warning'); return;
     }
@@ -713,7 +725,7 @@ async function loadPracticeOptions() {
         
         if (data.success && Array.isArray(data.banks)) {
             data.banks.forEach(bank => {
-                select.innerHTML += `<option value="${escapeHtml(bank.name)}">${escapeHtml(bank.name)} (${bank.question_count}题)</option>`;
+                select.innerHTML += `<option value="${escapeHtml(bank.name)}">${escapeHtml(bankPresentation(bank.name, bank.semester).label)} (${bank.question_count}题)</option>`;
             });
         } else {
             console.warn('loadPracticeOptions: 题库数据异常', data);
@@ -990,7 +1002,18 @@ function renderQuestion() {
     }
     
     // 模拟考试模式：允许随时修改答案，不锁定
-    if (isExamMode) {
+    if (hasNoAnswer(question)) {
+        selectedAnswers = [];
+        document.getElementById('question-type').textContent += ' · 答案：无（不计分）';
+        optionsList.innerHTML = optionEntries.map(([key, value]) =>
+            `<button type="button" class="option-btn" disabled><span class="option-key">${escapeHtml(key)}</span><span class="option-text">${escapeHtml(value)}</span></button>`
+        ).join('');
+        document.getElementById('answer-result').style.display = 'none';
+        document.getElementById('submit-btn').style.display = 'none';
+        const next = document.getElementById('next-btn');
+        next.style.display = 'inline-flex';
+        next.textContent = currentQuestionIndex < practiceQuestions.length - 1 ? '下一题' : (isExamMode ? '提交试卷' : '查看结果');
+    } else if (isExamMode) {
         // 恢复已选答案
         selectedAnswers = result.answered ? [...result.userAnswer] : [];
         
@@ -1123,6 +1146,7 @@ function shuffleEntries(entries, originalAnswer) {
 }
 
 async function submitAnswer() {
+    if (hasNoAnswer(practiceQuestions[currentQuestionIndex])) return;
     if (!isExamMode && questionResults[currentQuestionIndex]?.answered) return;
     if (selectedAnswers.length === 0) {
         showToast('请选择答案', 'warning');
@@ -1247,6 +1271,7 @@ async function calculateExamResults() {
     
     questionResults.forEach((result, index) => {
         const question = practiceQuestions[index];
+        if (hasNoAnswer(question)) return;
         // 使用打乱后的答案（如果有），否则使用原始答案
         const correctAnswer = question.shuffledAnswer || question.answer || [];
         
@@ -1316,12 +1341,13 @@ function showPracticeResult() {
     document.getElementById('question-nav-panel').style.display = 'none';
     
     const total = practiceQuestions.length;
-    const rate = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+    const scored = practiceQuestions.filter(q => !hasNoAnswer(q)).length;
+    const rate = scored ? Math.round(correctCount / scored * 100) : 0;
     
     document.getElementById('result-total').textContent = total;
     document.getElementById('result-correct').textContent = correctCount;
     document.getElementById('result-wrong').textContent = wrongCount;
-    document.getElementById('result-rate').textContent = rate + '%';
+    document.getElementById('result-rate').textContent = scored ? rate + '%' : '—';
     document.getElementById('result-time').textContent = timeDisplay;
     
     // 完成后删除进度（如果有）
@@ -1339,9 +1365,10 @@ function showPracticeResult() {
     
     // 保存成绩到排名
     const playerName = document.getElementById('player-name')?.value?.trim() || '匿名';
+    if (!scored) return;
     saveRanking({
         name: playerName,
-        total: total,
+        total: scored,
         correct: correctCount,
         wrong: wrongCount,
         accuracy: rate,
@@ -1354,10 +1381,10 @@ function showPracticeResult() {
 function renderResultNav() {
     const grid = document.getElementById('result-nav-grid');
     
-    grid.innerHTML = practiceQuestions.map((_, i) => {
+    grid.innerHTML = practiceQuestions.map((q, i) => {
         const num = i + 1;
         const result = questionResults[i];
-        const status = result.answered ? (result.isCorrect ? 'correct' : 'wrong') : 'wrong';
+        const status = hasNoAnswer(q) ? '' : result.isCorrect ? 'correct' : 'wrong';
         return `<button class="result-nav-btn ${status}" onclick="showResultQuestion(${i})" data-index="${i}">${num}</button>`;
     }).join('');
 }
@@ -1374,8 +1401,8 @@ function showResultQuestion(index) {
     });
     
     const typeText = getTypeLabel(question.type);
-    const statusClass = result.answered ? (result.isCorrect ? 'correct' : 'wrong') : 'wrong';
-    const statusText = result.answered ? (result.isCorrect ? '✓ 正确' : '✗ 错误') : '✗ 未作答';
+    const statusClass = hasNoAnswer(question) ? '' : result.answered ? (result.isCorrect ? 'correct' : 'wrong') : 'wrong';
+    const statusText = hasNoAnswer(question) ? '不计分' : result.answered ? (result.isCorrect ? '✓ 正确' : '✗ 错误') : '✗ 未作答';
     
     // 使用打乱后的选项顺序（如果有），保证与考试时一致
     const optionEntries = question.type === 'judge' ? [['对', '对'], ['错', '错']] : question.shuffledOptions || Object.entries(question.options);
@@ -1828,7 +1855,8 @@ async function loadWrongBanks() {
             bankList.innerHTML = Object.entries(data.stats).map(([bankName, stats]) => `
                 <div class="bank-card">
                     <div class="bank-info" onclick="browseWrongBank('${escapeAttr(bankName)}')">
-                        <div class="bank-name">${escapeHtml(bankName)}</div>
+                        <div class="bank-name">${bankPresentation(bankName).title}</div>
+                        ${bankPresentation(bankName).badge}
                         <div class="bank-meta">
                             单选: ${stats.single}题 | 多选: ${stats.multi}题 | 判断: ${stats.judge || 0}题
                         </div>
@@ -1870,7 +1898,7 @@ function showWrongBankList() {
 
 async function browseWrongBank(bankName) {
     currentWrongBankName = bankName;
-    document.getElementById('wrong-current-bank-name').textContent = bankName + ' - 错题';
+    document.getElementById('wrong-current-bank-name').textContent = bankPresentation(bankName).label + ' - 错题';
     document.getElementById('wrong-bank-list').style.display = 'none';
     document.getElementById('wrong-question-browser').style.display = 'block';
     

@@ -119,7 +119,7 @@ def check_answer():
     question = QuestionsModel.get_question_by_id(question_id)
     if question:
         correct_answer = question.get('answer', [])
-        is_correct = sorted(user_answer) == sorted(correct_answer)
+        is_correct = None if correct_answer == ['无'] else sorted(user_answer) == sorted(correct_answer)
         return jsonify({
             "success": True,
             "correct": is_correct,

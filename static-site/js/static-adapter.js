@@ -166,7 +166,7 @@
         async deleteProgress(id) { Progress.remove(id); return { success: true }; },
         async submitAnswer(question, answer) {
             const correctAnswer = question.answer || [];
-            const isCorrect = JSON.stringify([...answer].sort()) === JSON.stringify([...correctAnswer].sort());
+            const isCorrect = hasNoAnswer(question) ? null : JSON.stringify([...answer].sort()) === JSON.stringify([...correctAnswer].sort());
             return { isCorrect, correctAnswer, answered: answer };
         }
     };
@@ -385,7 +385,7 @@
                 const question = body.question;
                 const answer = body.answer;
                 const correctAnswer = question.answer || [];
-                const isCorrect = JSON.stringify([...answer].sort()) === JSON.stringify([...correctAnswer].sort());
+                const isCorrect = hasNoAnswer(question) ? null : JSON.stringify([...answer].sort()) === JSON.stringify([...correctAnswer].sort());
                 
                 result = {
                     isCorrect: isCorrect,

@@ -6,7 +6,7 @@ const Questions = {
     _data: null,
     _loaded: false,
     _loadingPromise: null,
-    DATA_VERSION: 3,
+    DATA_VERSION: 5,
 
     _isValidCache(cached) {
         return !!(cached && cached.banks && cached._version === this.DATA_VERSION &&
@@ -30,15 +30,24 @@ const Questions = {
 
     // 只替换上一版原封未动的预置库，自建库、已编辑库和用户的删除选择优先。
     migratePreviousBanks(cached, data) {
-        const original = {
+        const original = cached._version === 2 ? {
             "毛泽东思想和中国特色社会主义理论体系概论": [100161, 4192853219],
             "马克思主义基本原理": [37360, 1530761659],
             "习近平新时代中国特色社会主义思想概论": [96794, 4124960811],
             "中国近代史纲要": [128465, 468675238],
             "思想道德与法治": [70401, 1187002053],
+        } : {
+            "毛泽东思想和中国特色社会主义理论体系概论": [86297, 2050816611],
+            "中国近代史纲要": [109410, 2181764087],
+            "习近平新时代中国特色社会主义思想概论": [24631, 3049010853],
+            "思想道德与法治": [59933, 1528973706],
+            "马克思主义基本原理": [31156, 2798934528],
         };
+        const renamed = new Map(Object.entries(data.banks)
+            .filter(([, bank]) => bank.previous_bank_name)
+            .map(([name, bank]) => [bank.previous_bank_name, name]));
         for (const name of Object.keys(original)) {
-            if (!Object.hasOwn(cached.banks, name)) delete data.banks[name];
+            if (!Object.hasOwn(cached.banks, name)) delete data.banks[renamed.get(name) || name];
         }
         for (const [name, bank] of Object.entries(cached.banks)) {
             if (!Array.isArray(bank.questions)) continue;
@@ -49,7 +58,9 @@ const Questions = {
                 for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
                 if (text.length === signature[0] && (hash >>> 0) === signature[1]) continue;
             }
-            Object.defineProperty(data.banks, name, {value: bank, enumerable: true, configurable: true, writable: true});
+            const target = renamed.get(name) || name;
+            const preserved = target === name ? bank : {...bank, questions: bank.questions.map(q => ({...q, bank: target}))};
+            Object.defineProperty(data.banks, target, {value: preserved, enumerable: true, configurable: true, writable: true});
         }
     },
 
@@ -74,8 +85,20 @@ const Questions = {
                 return true;
             }
 
-            const data = await this.loadPreset();
-            if (cached?._version === 2 && cached.banks) this.migratePreviousBanks(cached, data);
+            let data = await this.loadPreset();
+            if (cached?._version === 4 && cached.banks) {
+                // v4 already has the term-based banks. Insert only the restored reference question.
+                const name = '习近平新时代中国特色社会主义思想概论_2025-2026_2';
+                const previous = cached.banks[name]?.questions;
+                const published = data.banks[name]?.questions || [];
+                const index = published.findIndex(q => q.id === '250202314-df8611d19008');
+                if (Array.isArray(previous) && index >= 0 && !previous.some(q => q.id === published[index].id)) {
+                    const next = previous.findIndex(q => q.id === published[index + 1]?.id);
+                    previous.splice(next < 0 ? previous.length : next, 0, published[index]);
+                }
+                data = {...cached, _version: this.DATA_VERSION};
+            }
+            if ([2, 3].includes(cached?._version) && cached.banks) this.migratePreviousBanks(cached, data);
             this._data = data;
             this._loaded = true;
             Storage.setQuestions(data);
