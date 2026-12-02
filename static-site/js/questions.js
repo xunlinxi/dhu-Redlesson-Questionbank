@@ -6,7 +6,7 @@ const Questions = {
     _data: null,
     _loaded: false,
     _loadingPromise: null,
-    DATA_VERSION: 5,
+    DATA_VERSION: 6,
 
     _isValidCache(cached) {
         return !!(cached && cached.banks && cached._version === this.DATA_VERSION &&
@@ -85,7 +85,7 @@ const Questions = {
                 return true;
             }
 
-            let data = await this.loadPreset();
+            let data = await this.loadPreset({cache: 'no-cache'});
             if (cached?._version === 4 && cached.banks) {
                 // v4 already has the term-based banks. Insert only the restored reference question.
                 const name = '习近平新时代中国特色社会主义思想概论_2025-2026_2';
@@ -96,7 +96,12 @@ const Questions = {
                     const next = previous.findIndex(q => q.id === published[index + 1]?.id);
                     previous.splice(next < 0 ? previous.length : next, 0, published[index]);
                 }
-                data = {...cached, _version: this.DATA_VERSION};
+            }
+            if ([4, 5].includes(cached?._version) && cached.banks) {
+                const name = '马克思主义基本原理_2026-2027_1';
+                const added = data.banks[name];
+                if (!added) throw new Error('新版马原预置题库尚未加载');
+                data = {...cached, banks: {...cached.banks, [name]: cached.banks[name] || added}, _version: this.DATA_VERSION};
             }
             if ([2, 3].includes(cached?._version) && cached.banks) this.migratePreviousBanks(cached, data);
             this._data = data;

@@ -5,10 +5,11 @@ NUMBER = re.compile(r'^(\d+)\s*[.．、)）]\s*')
 SECTION = re.compile(r'^(?:[一二三四五六七八九十\d]+[、.．]\s*)?(单项选择题|多项选择题|单选题|多选题|判断题)\s*[:：]?$')
 CHAPTER = re.compile(r'^(?:导\s*论$|第[一二三四五六七八九十百\d]+章)')
 LETTERS = str.maketrans('ＡＢＣＤＥＦＧＨａｂｃｄｅｆｇｈ', 'ABCDEFGHabcdefgh')
-OPTION = re.compile(r'(?<![A-Za-z])([A-Ha-h])(?:[.．、:：)）]\s*|(?<!\S.)(?=\s|[0-9\u3400-\u9fff《“]))')
+OPTION = re.compile(r'(?<![A-Za-z])([A-Ha-h])(?:[ \t]*[.．、:：)）]\s*|(?<!\S.)(?=\s|[0-9\u3400-\u9fff《“]))')
 TOKEN = r'[A-Ha-h](?:[\s、，,；;]*[A-Ha-h])*|对|错|正确|错误|√|×|✓|✗|true|false'
 BRACKET = re.compile(r'[（(]\s*(' + TOKEN + r')\s*[）)]', re.I)
 EXPLICIT = re.compile(r'(?:正确|参考)?答案\s*[:：]\s*(' + TOKEN + r')\s*$', re.I)
+TRAILING_MULTI = re.compile(r'(?:(?<=[:：])[ \t]*|(?<=[)）])[ \t]+)([A-H]{2,8})$')
 
 
 def blocks(lines):
@@ -60,6 +61,13 @@ def parse_block(chapter, kind, number, lines, bank, *, allow_unkeyed=False):
         if key in options:
             raise ValueError('重复选项 ' + key)
         options[key] = clean(text[marker.end():markers[i+1].start() if i+1 < len(markers) else None])
+    if kind == 'multi' and not answer:
+        # Some review sheets put the key after a colon or a parenthetical note.
+        # Match only the end of the stem, and verify each letter against actual options.
+        suffix = TRAILING_MULTI.search(stem.rstrip())
+        if suffix and len(set(suffix[1])) == len(suffix[1]) and set(suffix[1]) <= options.keys():
+            answer = suffix[1]
+            stem = stem[:suffix.start(1)]
     if answer.lower() in ('正确','对','√','✓','true','错误','错','×','✗','false'):
         kind = 'judge'
         answers = ['对' if answer.lower() in ('正确','对','√','✓','true') else '错']
