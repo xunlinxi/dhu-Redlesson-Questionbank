@@ -6,7 +6,6 @@
 
 import json
 import os
-import shutil
 
 def main():
     # 源数据目录

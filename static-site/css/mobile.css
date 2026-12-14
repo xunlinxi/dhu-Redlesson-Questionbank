@@ -1,269 +1,357 @@
-/* ==================== 移动端适配样式 ==================== */
+/* Narrow screens */
+@media (max-width: 1120px) {
+    :root {--shell: 93%;}
+    .moonlit-bay {right: -5%;}
+    .cloud-west {right: 38%;}
+    .site-nav {gap: 20px;}
+    .theme-toggle {margin-left: 0;}
+    .dashboard-layout {gap: 16px;}
+    .course-row summary {gap: 12px; padding-right: 77px;}
+    .course-name {font-size: 15px;}
+    .type-chart strong {font-size: 24px;}
+    .breakdown {gap: 8%;}
+}
+@media (max-width: 940px) {
+    .site-brand {font-size: 21px;}
+    .site-brand img {width: 36px;}
+    .site-nav {gap: 12px;}
+    .site-nav .site-link {font-size: 15px;}
+    .theme-toggle span {display: none;}
+    .theme-toggle {width: 38px;}
+    .dashboard-layout {grid-template-columns: minmax(0, 1fr) 260px;}
+    .moonlit-bay {right: -13%; mask-image: linear-gradient(to right, transparent 20%, black 45%);}
+    .cloud-west {right: 32%;}
+    .cloud-east {display: none;}
+    .breakdown {gap: 6%;}
+    .type-counts {font-size: 13px; gap: 9px;}
+    .type-chart strong {font-size: 21px;}
+    .book-mark {display: none;}
+    .bank-stats {flex-direction: column; gap: 8px; align-items: flex-end;}
+    .import-layout {gap: 14px;}
+}
+@media (max-width: 768px) {
+    :root {--shell: calc(100% - 28px); --bar-height: 53px; --pad: 16px;}
+    .site-bar {min-height: 52px; gap: 8px;}
+    .site-brand {margin-right: auto; gap: 7px; font-size: 20px;}
+    .site-brand img {width: 34px; height: 34px;}
+    .site-menu {display: flex; gap: 6px; min-width: 50px;}
+    .site-nav {
+        display: none; position: absolute; right: 12px; top: calc(100% + 4px);
+        width: min(234px, 90%); background: var(--sky); padding: 6px 14px; border: 1px solid #365571;
+        max-height: calc(100dvh - var(--bar-height) - 12px); overflow-y: auto;
+        border-radius: 6px; box-shadow: 0 12px 24px #06132838;
+    }
+    .site-nav.is-open {display: grid; gap: 0;}
+    .site-link {min-height: 46px; padding-left: 18px;}
+    .site-link + .site-link {border-top: 1px solid #98ccef29;}
+    .site-link.active::before {left: 0; bottom: calc(50% - 5px);}
+    .site-link.active::after {display: none;}
+    .hero-copy {min-height: 215px; padding: 24px 5px;}
+    .hero-eyebrow {font-size: 12px; gap: 6px; letter-spacing: .05em;}
+    #hero-heading {font-size: clamp(31px, 7.4vw, 44px); margin: 10px 0 22px; letter-spacing: .02em;}
+    .hero-actions {gap: 10px;}
+    .hero-actions .btn {min-width: 104px; font-size: 14px; padding: 0 14px; gap: 8px; height: 40px;}
+    .moonlit-bay {right: min(-35px, 22% - 252px);}
+    .cloud-west {right: 30%;}
+    .dashboard-layout {grid-template-columns: minmax(0, 1fr); padding: 14px 0 32px;}
+    .dashboard-aside {grid-template-columns: 1fr 1fr; gap: 14px;}
+    .module-heading {min-height: 54px; padding-block: 10px;}
+    .module-heading h2 {font-size: 17px;}
+    .course-row {--row-height: 76px;}
+    .book-mark {display: block; flex-basis: 24px; height: 30px;}
+    .book-mark::after {width: 10px;}
+    .course-start {min-width: 56px; min-height: 38px; top: calc(var(--row-height)/2 - 19px);}
+    .course-name small {font-size: 12px;}
+    .course-row summary {padding-right: 70px;}
+    .page:not(:where(#dashboard-page)) {padding-block: 16px 32px;}
+    .section-header {margin-bottom: 12px;}
+    .section-header h1 {font-size: 20px;}
+    .section-header h1::after {font-size: 10px; margin-left: 8px;}
+    .import-layout {grid-template-columns: minmax(0, 1fr);}
+    .import-steps {font-size: 13px; gap: 8px; display: grid; grid-template-columns: 1fr 1fr 1.2fr;}
+    .import-steps b {display: block;}
+    .import-steps b {margin-right: 4px;}
+    .bank-term-tag {display: block; margin-block: 4px; font-size: 12px;}
+    .bank-card {flex-direction: column; align-items: stretch; gap: 12px; padding: 14px;}
+    .bank-name {font-size: 16px;}
+    .bank-meta {font-size: 12px;}
+    .bank-meta time {display: block;}
+    .bank-meta time::before {content: none;}
+    .bank-stats {flex-direction: row; justify-content: space-between; align-items: center;}
+    .bank-actions .btn, .question-actions .btn {min-height: 36px;}
+    .question-header {gap: 6px;}
+    .browser-header h2 {font-size: 16px; flex: 1; min-width: 52%;}
+    .filter-bar {gap: 8px;}
+    .filter-bar select {flex: 1 1 35%; width: 40%;}
+    .question-content, .result-question-content {font-size: 16px;}
+    .question-pagination {font-size: 13px; gap: 8px;}
+    .question-pagination > div {gap: 6px;}
+    .question-pagination .btn {padding: 6px 12px; min-height: 40px;}
+    .footer-fence {height: 32px;}
+    .study-footer {flex-wrap: wrap; padding-top: 10px;}
+    .footer-actions {gap: 4px;}
+    .footer-actions .btn {padding-inline: 6px;}
+}
+@media (max-width: 580px) {
+    :root {--shell: calc(100% - 24px); --pad: 13px;}
+    .dashboard-aside {grid-template-columns: minmax(0, 1fr);}
+    .type-chart strong {font-size: 26px;}
+    .type-counts {font-size: 14px;}
+    .breakdown {gap: 10%; padding: 22px 28px;}
+    .hero-copy {min-height: 196px;}
+    .moonlit-bay {right: calc(20% - 224px); mask-image: linear-gradient(to right, transparent 32%, black 54%);}
+    .cloud-west {width: 19%; right: 28%; top: 8%;}
+    #hero-heading {font-size: clamp(29px, 8.5vw, 40px);}
+    .hero-actions {gap: 8px;}
+    .hero-actions .btn {font-size: 13px; min-width: 94px; padding-inline: 11px;}
+    .hero-eyebrow {font-size: 11px;}
+    .course-row summary {padding: 12px 61px 12px 0; gap: 8px; display: grid; grid-template-columns: 1fr auto auto; align-content: center; row-gap: 4px;}
+    .course-name {display: contents; font-size: 14px;}
+    .course-title {grid-column: 1 / -1; text-wrap: pretty;}
+    .course-name small {grid-column: 1; margin: 0; font-size: 12px;}
 
-html {
-    touch-action: pan-x pan-y;
-    -webkit-text-size-adjust: 100%;
-    -ms-text-size-adjust: 100%;
+    .book-mark {display: none;}
+    .course-start {top: 18px; min-width: 50px; padding: 4px 9px; font-size: 13px;}
+    .course-total {grid-column: 2; font-size: 12px; text-align: right;}
+    .course-row summary i {font-size: 10px;}
+    .chapter-item {font-size: 13px;}
+    #bank-term {padding: 5px 6px; font-size: 12px;}
+}
+@media (max-height: 450px) {
+    .site-bar {min-height: 40px;}
+    .site-brand img {width: 30px; height: 30px;}
+    .site-brand {font-size: 18px;}
 }
 
-* { touch-action: pan-x pan-y; }
-
-/* ==================== 移动端导航遮罩 ==================== */
-.nav-overlay {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    z-index: 99;
-    opacity: 0;
-    visibility: hidden;
-    transition: all 0.3s;
+@media (max-width: 940px) {
+    .practice-layout {gap: 14px; grid-template-columns: minmax(0, 1fr) 240px;}
+    .question-config {gap: 12px;}
+    .question-config label {font-size: 13px;}
 }
 
-.nav-overlay.show {
-    opacity: 1;
-    visibility: visible;
+/* 手机练习沿用原来的排版。顶栏实测高度由 initNavigation 传给答题工作区。 */
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 450px) {
+    body[data-page="practice"] {
+        --practice-font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        font-family: var(--practice-font);
+        line-height: 1.7;
+    }
+    #practice-page .btn {font-weight: 600; line-height: normal; border-radius: 7px; gap: 8px;}
+    #practice-page .btn i {font-size: 1em;}
+    #practice-page .btn-ghost {color: var(--ink); border-color: var(--edge); background: var(--surface);}
+    body:not(.practice-focused) #practice-page {width: 100%; padding: 14px 18px 56px;}
+    body.practice-configuring #practice-page {padding-bottom: calc(100px + env(safe-area-inset-bottom));}
+    #practice-page > .section-header {border-bottom: 1px solid var(--line); gap: 10px; padding-bottom: 12px; margin-bottom: 14px;}
+    #practice-page > .section-header > .btn {padding: 8px 11px; min-height: 42px; font-size: 12px;}
+    #practice-title {font-size: 25px; line-height: 1.7; font-weight: 900; letter-spacing: .02em;}
+    #practice-title::before {
+        content: attr(data-heading); display: block; margin: 0 0 7px; color: var(--signal);
+        font: 600 11px/1.6 "Segoe UI", sans-serif; letter-spacing: .2em;
+        transform: none; width: auto; height: auto; box-shadow: none; background: none;
+    }
+    #practice-title::after {content: none;}
+
+    /* 题库、模式、题量、可用题量和更多设置依次排列。 */
+    .practice-layout {grid-template-columns: minmax(0, 1fr); gap: 38px;}
+    .practice-settings {gap: 20px; padding: 17px; border-radius: 6px;}
+    .settings-row-top, .settings-row-bottom {display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;}
+    .settings-row-bottom {border: 0; padding: 0; margin-top: -10px; gap: 20px;}
+    .settings-card {padding: 13px; border-radius: 6px; border: 1px solid var(--line); background: var(--layer);}
+    .settings-card h3 {
+        display: flex; align-items: center; gap: 8px; font-weight: 650;
+        font-size: 14px; margin-bottom: 14px; line-height: 1.7;
+    }
+    .settings-card h3::before {content: ""; width: 4px; height: 13px; background: var(--signal);}
+    .settings-card .form-control {
+        min-height: 44px; padding: 12px 16px; font: 14px var(--practice-font);
+    }
+    .settings-card select.form-control {padding-right: 36px; appearance: none; min-height: 45px;}
+    .settings-card:has(select) {position: relative;}
+    .settings-card:has(select)::after {
+        content: ""; position: absolute; right: 30px; bottom: 34px; width: 6px; height: 6px;
+        transform: rotate(45deg); border: solid var(--muted); border-width: 0 1px 1px 0; pointer-events: none;
+    }
+    .question-config {grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;}
+    .question-config .config-row {display: flex; flex-direction: column; align-items: stretch; gap: 6px;}
+    .question-config .config-row:nth-child(n+4) {grid-column: 1 / -1;}
+    .question-config .config-row label {font-size: 12px;}
+    .question-config input[type=number] {padding: 8px;}
+    .settings-card label:has(input[type=checkbox]) {display: block;}
+    .settings-card input[type=checkbox] {width: 18px; height: 18px;}
+    .settings-card input:disabled {background: var(--surface);}
+    .stats-preview h3 {display: none;}
+    .preview-content {font-size: 11px; padding: 0; margin: 0; gap: 6px;}
+    .preview-content p {font-size: 14px;}
+    .preview-content span {font-weight: 700;}
+    .practice-advanced {padding: 12px; border: 1px solid var(--line); border-radius: 5px;}
+    .practice-advanced summary {min-height: 28px;}
+    .practice-advanced .settings-card {margin-top: 12px;}
+    .timer-config {flex-direction: column; align-items: stretch; gap: 12px;}
+    .timer-config .config-row {justify-content: space-between; font-size: 14px; gap: 10px;}
+    #practice-time {width: 80px;}
+    #quantity-feedback {font-size: 12px; min-height: 1em;}
+    #quantity-feedback:empty {display: block;}
+    .practice-configuring .practice-start-btn {
+        position: fixed; inset: auto 0 0; z-index: 90; gap: 14px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line); background: var(--surface);
+    }
+    #practice-quantity-summary {font-size: 15px; font-weight: 600;}
+    #start-practice-btn {padding: 16px min(10vw, 48px); flex: 1; max-width: 210px; min-height: 55px; white-space: nowrap;}
+    .draft-banner {flex-direction: column; align-items: stretch; padding: 16px; gap: 16px; margin-bottom: 22px;}
+    .draft-banner p {font-size: 13px; margin-top: 5px;}
+    .draft-banner > div:last-child {gap: 8px;}
+    .side-panels {gap: 10px;}
+    .side-panel {border-radius: 6px;}
+    .side-panel .panel-header {min-height: 0; padding: 12px 14px; background: var(--layer);}
+    .panel-header h3 button {min-height: 0; font-size: 14px; line-height: 1.7; gap: 8px;}
+    .panel-header .btn-danger {min-height: 42px;}
+    .panel-content {padding: 10px;}
+    .ranking-list {padding: 10px;}
+    .empty-ranking {padding: 40px 20px;}
+    .empty-progress {padding: 20px; font-size: 13px;}
+
+    /* 手机答题卡保持独立滚动，题号每格至少36px。 */
+    .practice-focused.question-nav-open #question-nav-panel {
+        --card-top: clamp(calc(var(--bar-height) + 6px), 12dvh, 94px);
+        margin: calc(var(--card-top) + 16px) auto 0; width: min(560px, 100% - 24px);
+        max-height: min(540px, 100dvh - var(--card-top) - 28px);
+    }
+    #question-nav-panel .panel-header {padding: 9px 14px; gap: 10px; font-size: 14px; font-weight: 700; flex: none;}
+    #question-nav-panel .nav-stats {display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 500;}
+    #close-question-nav {min-height: 36px; padding: 5px 12px;}
+    #answer-card-pagination {flex: none;}
+    #answer-card-pagination select {min-height: 36px;}
+    #answer-card-range {flex: none;}
+    #question-nav-panel .panel-content {max-height: none;}
+    .nav-section-title {display: inline-block; line-height: 1.7; padding: 4px 10px; font-size: 12px;}
+    .nav-section-grid {grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 5px;}
+    .nav-btn {min-height: 34px; font-size: 11px;}
+
+    .practice-result {padding: 24px; max-width: 500px; text-align: center;}
+    .practice-result h2 {font-size: 28px; line-height: 1.7; margin-bottom: 30px;}
+    .result-stats {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; margin-bottom: 30px;}
+    .result-item {display: block; padding: 15px 10px; background: var(--layer); border-radius: 5px; border: 1px solid var(--line);}
+    .result-item:is(.correct,.wrong) {border-top: 3px solid currentColor;}
+    .result-value {font-size: 25px; font-weight: 650;}
+    .result-label {display: block; font-size: 12px; margin-bottom: 4px;}
+    .result-detail-section {padding-top: 20px; border-top: 1px solid var(--line);}
+    .result-detail-section h3 {margin-bottom: 15px; line-height: 1.7;}
+    .result-nav-grid {display: flex; flex-wrap: wrap; padding: 0; margin-bottom: 20px; max-height: none;}
+    .result-nav-btn {width: 32px; height: 32px; min-height: 32px; font-size: 12px;}
+    .result-nav-btn.current {transform: scale(1.15);}
+    .result-question-header {gap: 10px;}
+    .result-question-header .question-type {border: 1px solid var(--edge); font-size: 12px; padding: 2px 6px;}
+    .result-question-status {padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 700;}
+    .result-question-header .question-chapter {font-size: 11px;}
+    .result-question-detail {margin: 0; border: 1px solid var(--line); border-radius: 5px; padding: 18px; text-align: left;}
+    .result-question-content {font-size: 17px; line-height: 1.85; margin-top: 12px;}
+    .result-options-list {gap: 8px; margin-bottom: 15px;}
+    .result-option {align-items: center; gap: 10px; font-size: 14px; padding: 10px 14px; border: 2px solid var(--line);}
+    .result-option-key {
+        flex: 0 0 24px; height: 24px; display: grid; place-items: center; font-size: 12px;
+        background: var(--surface); border-radius: 6px;
+    }
+    .result-answer-info {font-size: 13px; gap: 10px; margin-top: 0;}
+    .result-actions {gap: 12px; margin: 0;}
+    .result-actions .btn {padding: 11px 24px; min-height: 42px;}
+}
+@media (max-width: 768px) {
+    [data-page="practice"] .site-bar {width: calc(100% - 24px); min-height: 42px; gap: 6px;}
+    [data-page="practice"] .site-brand {font-size: 18px; gap: 10px;}
+    [data-page="practice"] .site-brand img {width: 30px; height: 30px;}
+    [data-page="practice"] :is(.theme-toggle, .site-menu) {min-height: 36px; border: 1px solid #ffffff45; border-radius: 24px;}
+    [data-page="practice"] .theme-toggle {width: 36px;}
+    [data-page="practice"] .theme-toggle i {font-size: 14px;}
+    [data-page="practice"] .site-menu {padding: 0 15px; gap: 8px;}
+    /* 题干和选项沿用 practice-session.js 的实测换行和剩余空间分配。 */
+    .practice-focused #practice-page {padding: 6px 6px 0;}
+    .practice-focused #practice-page > .section-header {margin: 0 0 4px; padding: 0 0 8px;}
+    .practice-header-info {gap: 4px 6px; font-size: 12px; justify-content: flex-start;}
+    .practice-header-info .progress-info {display: block; margin: 0;}
+    .score-info {gap: 20px; font-weight: 600;}
+    .timer-display {
+        gap: 8px; min-height: 30px; padding: 5px 8px; border: 1px solid var(--line);
+        border-radius: 24px; font: 700 12px/1.7 "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+    .practice-mode-badge {display: inline-block; margin-left: 10px; font-weight: 700; font-size: 10px; padding: 2px 6px; flex: none;}
+    .practice-header-info .btn {min-height: 32px; padding: 5px 8px; font-size: 12px;}
+    .question-card .question-header {padding: 5px 10px; gap: 9px;}
+    .question-card .question-type {padding: 2px 6px; border: 1px solid var(--edge); font-size: 12px;}
+    .question-card .question-id-badge {padding: 2px 8px; font: 10px/1.7 "JetBrains Mono", "Fira Code", Consolas, monospace; letter-spacing: .5px;}
+    .question-card .question-chapter {font-size: 11px;}
+    #question-content {letter-spacing: .02em;}
+    .option-btn {border-radius: 5px; font-size: 14px; line-height: normal;}
+    .option-key {border-radius: 10px; font-weight: 700; background: var(--tint);}
+    .practice-actions {padding-inline: 10px; min-height: 64px;}
+    .practice-actions .btn {padding: 8px 12px; font-size: 14px;}
+}
+@media (max-width: 768px) and (min-height: 451px) {
+    .practice-focused #practice-header-info {
+        display: grid !important; gap: 4px 8px;
+        grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    }
+    .practice-header-info > button {grid-row: 2;}
+    .timer-display {grid-column: 2; justify-self: center;}
+    .score-info {grid-column: 3; justify-self: end;}
+}
+@media (max-height: 450px) {
+    [data-page="practice"] .site-bar {min-height: 38px;}
+    .practice-focused #practice-page > .section-header {margin-bottom: 4px; padding-bottom: 4px;}
+    .question-card .question-header {padding-block: 3px;}
+    .practice-mode-badge, .score-info {display: none !important;}
 }
 
-/* ==================== 存储模式 ==================== */
-.storage-mode-badge {
-    display: none;
-    position: fixed;
-    top: 10px; right: 10px;
-    z-index: 100;
-    padding: 4px 10px;
-    background: var(--warning);
-    color: white;
-    border-radius: 15px;
-    font-size: 11px;
-    font-weight: 500;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-body.remote-mode .storage-mode-badge { display: block; }
-body.remote-mode:not([data-page="dashboard"]) .storage-mode-badge { display: none !important; }
-body.remote-mode .nav-link[data-page="import"],
-body.remote-mode .import-btn { display: none !important; }
-body.remote-mode .bank-actions .btn-danger,
-body.remote-mode .question-item .btn-danger { display: none !important; }
-
-/* ==================== 平板端 (768px - 1024px) ==================== */
-@media screen and (max-width: 1024px) {
-    .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .practice-layout { flex-direction: column; align-items: center; }
-    .practice-main { width: 100%; min-width: 0; }
-    .side-panels {
-        width: 300px; min-width: 300px; max-width: 300px;
-        flex-direction: column; gap: 15px;
+/* 宽屏手机横放时保持旧版的一行工具栏，不套用桌面的两端对齐。 */
+@media (min-width: 769px) and (max-height: 450px) {
+    [data-page="practice"] .site-bar {min-height: 42px;}
+    .practice-focused #practice-page {
+        padding: 6px 12px 0;
+        font: 15px/1.7 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
     }
-    .side-panel { flex: none; width: 300px; min-width: 300px; max-width: 300px; }
+    .practice-focused #practice-page > .section-header {border-bottom: 1px solid var(--line);}
+    .practice-header-info {gap: 6px 10px;}
+    .practice-header-info .progress-info {display: block; margin: 0;}
+    .practice-header-info .btn {padding: 6px 12px; min-height: 36px; font-weight: 600; line-height: normal;}
+    .practice-header-info .btn-ghost {border-color: var(--edge); background: var(--surface);}
+    .practice-header-info .btn i {font-size: 1em;}
+    .timer-display {
+        padding: 8px 16px; gap: 8px; border: 1px solid var(--line); border-radius: 24px;
+        font: 700 16px/1.7 "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+    .question-card .question-header {padding: 3px 10px;}
+    .question-card .question-type {font-size: 12px; padding: 3px 10px; border: 1px solid var(--edge);}
+    .question-card .question-id-badge {font: 10px/1.7 "JetBrains Mono", "Fira Code", Consolas, monospace; padding: 2px 8px; letter-spacing: .5px;}
+    .question-card .question-chapter {font-size: 12px;}
+    #question-content {letter-spacing: .02em;}
+    .option-btn {border-radius: 5px; line-height: normal;}
+    .option-key {border-radius: 10px; font-weight: 700; background: var(--tint);}
+    .practice-actions {min-height: 64px;}
+    .practice-actions .btn {padding: 8px 12px; font-size: 14px; font-weight: 600; line-height: normal;}
 }
 
-/* ==================== 手机端 (小于768px) ==================== */
-@media screen and (max-width: 768px) {
-    html, body {
-        overflow-x: hidden !important;
-        width: 100% !important;
-        max-width: 100vw !important;
-        background-attachment: scroll !important;
-    }
-
-    .app-wrapper, .main-content, .page, .manage-section, .question-browser, .bank-list {
-        max-width: 100% !important;
-        overflow-x: hidden !important;
-        box-sizing: border-box !important;
-    }
-
-    .top-nav {
-        background: var(--bg-card-solid);
-        box-shadow: none;
-        border-bottom: 1px solid var(--border-color);
-    }
-
-    .nav-inner {
-        flex-wrap: wrap;
-        height: auto;
-        padding: 12px 16px;
-        gap: 0;
-    }
-
-    .nav-brand {
-        flex: 1;
-    }
-
-    .nav-links {
-        display: none;
-        flex-direction: column;
-        width: 100%;
-        gap: 2px;
-        padding-top: 12px;
-        border-top: 1px solid var(--border-light);
-        margin-top: 12px;
-    }
-
-    .nav-links.mobile-open {
-        display: flex;
-    }
-
-    .nav-link {
-        width: 100%;
-        padding: 14px 16px;
-        border-radius: 12px;
-        font-size: 15px;
-        gap: 12px;
-    }
-
-    .nav-link span { display: inline !important; }
-    .nav-link i { font-size: 16px; width: 20px; text-align: center; }
-
-    .main-content {
-        padding: 20px 16px 16px;
-    }
-
-    .hero-section { padding: 32px 0 24px; }
-    .hero-title { font-size: 36px; letter-spacing: -1px; }
-    .hero-subtitle { font-size: 14px; margin-bottom: 24px; }
-    .hero-badge { font-size: 10px; padding: 4px 14px; margin-bottom: 16px; }
-    .hero-actions { flex-direction: column; align-items: stretch; }
-    .btn-giant, .btn-glass { width: 100%; justify-content: center; padding: 14px 24px; font-size: 15px; }
-
-    .stats-strip {
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 24px;
-    }
-    .stat-pill {
-        flex: 1 1 calc(50% - 5px);
-        min-width: 0;
-        padding: 14px 16px;
-        gap: 10px;
-    }
-    .stat-num { font-size: 22px; }
-    .stat-icon-sm { width: 34px; height: 34px; font-size: 14px; border-radius: 10px; }
-    .stat-tag { font-size: 10px; }
-
-    .bento-grid { grid-template-columns: 1fr; }
-    .bento-wide { grid-column: span 1; }
-    .bento-card { padding: 20px; }
-
-    .section-header {
-        margin-bottom: 20px;
-        padding-top: 40px;
-    }
-    .section-header h1 { font-size: 22px; }
-
-    .page h1 { font-size: 22px; margin-bottom: 16px; }
-
-    .import-section { padding: 20px; }
-    .upload-area { padding: 30px 16px; }
-    .upload-area i { font-size: 36px; }
-
-    .manage-section { padding: 16px; }
-
-    .bank-card {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 16px;
-    }
-    .bank-info { margin-bottom: 10px; }
-    .bank-stats { flex-direction: row; gap: 8px; flex-wrap: wrap; }
-    .bank-actions { flex-direction: row; gap: 8px; flex-wrap: wrap; }
-    .bank-actions .btn { flex: 1; justify-content: center; min-width: 0; }
-
-    .browser-header { flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .browser-header h2 { font-size: 14px; word-break: break-all; }
-    .filter-bar { flex-direction: column; gap: 8px; }
-    .filter-bar select { width: 100%; padding: 8px; font-size: 13px; }
-
-    .question-list { gap: 10px; }
-    .question-item { padding: 12px; }
-    .question-item .question-header { flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
-    .question-item .question-content { font-size: 13px; margin-bottom: 8px; }
-    .question-item .option-item { padding: 6px 10px; font-size: 12px; }
-    .question-item .question-actions { flex-wrap: wrap; gap: 6px; }
-    .question-item .question-actions .btn { padding: 4px 8px; font-size: 11px; }
-
-    .practice-header-info {
-        flex-wrap: wrap;
-        gap: 6px;
-        font-size: 12px;
-    }
-    .practice-header-info .btn { padding: 4px 8px; font-size: 11px; }
-    .practice-mode-badge { font-size: 10px !important; padding: 2px 6px !important; }
-
-    .practice-layout { flex-direction: column; }
-    .practice-main { padding: 0; }
-
-    .settings-row-top, .settings-row-bottom { grid-template-columns: 1fr; gap: 12px; }
-    .settings-card { padding: 16px; }
-
-    .question-card { padding: 16px; margin-bottom: 140px; }
-    .question-header { flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .question-type { font-size: 11px; padding: 2px 6px; }
-    .question-id-badge { font-size: 10px; }
-    .question-chapter { font-size: 11px; }
-    .question-content { font-size: 15px; margin-bottom: 14px; }
-    .option-btn { padding: 4px 14px; font-size: 14px; }
-    .option-key { width: 28px; height: 28px; font-size: 13px; }
-
-    .question-content.text-sm { font-size: 14px; line-height: 1.6; }
-    .question-content.text-xs { font-size: 13px; line-height: 1.5; }
-    .question-content.text-xxs { font-size: 12px; line-height: 1.4; }
-    .question-content.text-micro { font-size: 11px; line-height: 1.3; }
-
-    .option-text.text-sm { font-size: 13px; }
-    .option-text.text-xs { font-size: 12px; }
-    .option-text.text-xxs { font-size: 11px; }
-
-    .practice-actions { flex-direction: column; gap: 8px; }
-    .practice-actions .btn { width: 100%; justify-content: center; }
-
-    .answer-result { padding: 10px 12px; font-size: 13px; }
-
-    .practice-result { padding: 24px; }
-    .result-stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .result-item { padding: 16px; }
-    .result-value { font-size: 24px; }
-
-    .side-panels {
-        display: flex !important;
-        flex-direction: column;
-        align-items: center;
-        width: 100%;
-        gap: 10px;
-        margin-top: 16px;
-        position: static;
-        max-height: none;
-    }
-    .side-panel { width: 100%; max-width: 400px; }
-
-    .collapsible-panel .panel-header { padding: 12px 14px; }
-    .collapsible-panel .panel-content { padding: 10px; }
-
-    .ranking-item { padding: 10px; flex-direction: column; align-items: flex-start; gap: 8px; }
-    .ranking-info { width: 100%; }
-
-    .question-nav-grid { gap: 5px; justify-content: center; }
-    .nav-btn { width: 30px; height: 30px; font-size: 11px; }
-
-    .modal-content {
-        width: 90%;
-        max-width: 360px;
-        max-height: 80vh;
-        overflow-y: auto;
-    }
-
-    .chapter-list { grid-template-columns: 1fr; gap: 8px; }
-    .chapter-item { padding: 10px 14px; }
-    .chapter-name { font-size: 13px; max-width: 160px; }
-
-    .storage-mode-badge { top: 15px; right: 70px; font-size: 11px; padding: 5px 10px; }
-}
-
-/* ==================== 小屏幕 (小于480px) ==================== */
-@media screen and (max-width: 480px) {
-    .stat-pill { flex: 1 1 100%; }
-    .hero-title { font-size: 30px; }
-    .stat-num { font-size: 20px; }
-    .modal-content { width: 95%; max-width: none; border-radius: 16px; }
+@media (min-width: 769px) and (max-width: 1024px) and (max-height: 450px) {
+    body:not(.practice-focused) #practice-page {padding: 44px 36px 80px;}
+    body:not(.practice-focused) #practice-page > .section-header {gap: 24px; padding-bottom: 25px; margin-bottom: 36px;}
+    #practice-page > .section-header > .btn {padding: 11px 24px; font-size: 14px;}
+    #practice-title {font-size: 30px;}
+    .practice-layout {gap: 22px;}
+    .practice-settings {padding: 26px;}
+    .settings-row-top {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px;}
+    .settings-row-top .settings-card:last-child {grid-column: auto;}
+    .settings-row-bottom {margin-top: -5px;}
+    .settings-card {padding: 20px;}
+    .settings-card:has(select)::after {bottom: 41px; right: 37px;}
+    .question-config {gap: 12px;}
+    .question-config .config-row label {font-size: 14px;}
+    .question-config input[type=number] {padding: 12px 16px;}
+    .stats-preview {padding: 12px 16px;}
+    .preview-content {gap: 8px 20px; font-size: 12px;}
+    .practice-advanced {padding: 15px 18px;}
+    .practice-configuring .practice-start-btn {position: static; padding: 10px 0 0; border: 0;}
+    #start-practice-btn {flex: none; max-width: none; min-width: 220px; padding-inline: 48px;}
+    .side-panels {gap: 15px;}
+    .side-panel .panel-header {padding: 14px 16px;}
+    .panel-content {padding: 0 16px 16px;}
+    .practice-focused.question-nav-open #question-nav-panel {margin-top: var(--card-top);}
+    .nav-btn {font-size: 12px;}
 }

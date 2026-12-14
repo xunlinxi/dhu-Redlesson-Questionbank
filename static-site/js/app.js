@@ -63,28 +63,26 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     await window.storageService.ready;
     await Promise.allSettled([loadStats(), loadBankChapters()]);
-    await loadConfig();
 
     if (!window.STATIC_MODE && !window.storageService.isLocalFile) {
         startHealthCheck();
     }
 
     // 设置初始页面属性
-    document.body.setAttribute('data-page', 'dashboard');
+    document.body.setAttribute('data-page', currentPage);
 
     // 暴露函数到全局作用域（用于onclick调用）
     window.changeNavPage = changeNavPage;
     window.togglePanel = togglePanel;
-
-    initScrollReveal();
-    document.body.classList.add("ui-ready");
 });
 
 // ==================== 面板折叠功能 ====================
-function togglePanel(panelId) {
+function togglePanel(panelId, expanded) {
     const panel = document.getElementById(panelId);
     if (panel) {
-        panel.classList.toggle('collapsed');
+        const open = expanded ?? panel.classList.contains('collapsed');
+        panel.classList.toggle('collapsed', !open);
+        panel.querySelector('button[aria-expanded]').setAttribute('aria-expanded', String(open));
     }
 }
 
@@ -134,7 +132,6 @@ function reloadPageData(page) {
         case 'dashboard':
             loadStats();
             loadBankChapters();
-            resetScrollReveal();
             break;
         case 'manage':
             loadBanks();
@@ -147,9 +144,6 @@ function reloadPageData(page) {
             showPracticeSettings();
             loadRankings();
             loadProgressList();
-            break;
-        case 'settings':
-            loadConfig();
             break;
     }
 }
@@ -237,7 +231,14 @@ function setMobileNavOpen(open) {
 }
 function closeMobileNav() { setMobileNavOpen(false); }
 
-function switchPage(page) {
+function switchPage(page, preset) {
+    if (page === 'practice' && preset && sessionActive) {
+        showConfirmModal('切换练习', '将结束当前练习并打开新的练习设置。已保存的手动存档会保留。', () => {
+            discardActivePractice();
+            switchPage(page, preset);
+        }, {confirmText:'结束并切换'});
+        return;
+    }
     if (!document.getElementById(page + '-page')) return;
     if (currentPage === 'practice' && page !== 'practice') pausePracticeSession();
     closeQuestionNavigator();
@@ -261,15 +262,10 @@ function switchPage(page) {
     
     document.body.setAttribute('data-page', page);
     
-    if (page === 'dashboard') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
     switch(page) {
         case 'dashboard':
             loadStats();
             loadBankChapters();
-            resetScrollReveal();
             break;
         case 'manage':
             loadBanks();
@@ -280,12 +276,9 @@ function switchPage(page) {
         case 'practice':
             if (sessionActive) {
                 showActivePractice(); renderQuestion(); resumePracticeSession();
-            } else { loadPracticeOptions(); showPracticeSettings(); }
+            } else { showPracticeSettings(); loadPracticeOptions(preset); }
             loadRankings();
             loadProgressList();
-            break;
-        case 'settings':
-            loadConfig();
             break;
     }
 }
@@ -303,6 +296,11 @@ async function loadStats() {
             document.getElementById('single-count').textContent = stats.single_choice_count;
             document.getElementById('multi-count').textContent = stats.multi_choice_count;
             document.getElementById('judge-count').textContent = stats.judge_count || 0;
+            const chart = document.querySelector('.type-chart');
+            const total = stats.total_questions || 1;
+            chart.style.setProperty('--single-end', (100 * stats.single_choice_count / total) + '%');
+            chart.style.setProperty('--multi-end', (100 * (stats.single_choice_count + stats.multi_choice_count) / total) + '%');
+            chart.classList.toggle('is-empty', !stats.total_questions);
         }
     } catch (error) {
         console.error('加载统计数据失败:', error);
@@ -317,7 +315,6 @@ async function loadWrongBookOverview() {
         const bankStats = data.stats;
         const wbTotal = document.getElementById('wb-total');
         const wbBanks = document.getElementById('wb-banks');
-        const wbReviewed = document.getElementById('wb-reviewed');
         if (!wbTotal) return;
         let totalWrong = 0;
         let bankCount = 0;
@@ -327,7 +324,7 @@ async function loadWrongBookOverview() {
         }
         wbTotal.textContent = totalWrong;
         wbBanks.textContent = bankCount;
-        wbReviewed.textContent = '0';
+        document.getElementById('review-start').hidden = totalWrong === 0;
     } catch(e) {
         console.error('加载错题本概览失败:', e);
     }
@@ -340,56 +337,89 @@ function bankPresentation(name, semester = '') {
     const term = match ? `${match[2]}学年 第${match[3]}学期` :
         semester.replace(/学年\s*第([一二12])学期/, (_, n) => '学年 第' + ({一: 1, 二: 2}[n] || n) + '学期');
     return {
-        title: escapeHtml(title),
+        title: escapeHtml(title), term,
         badge: term ? `<span class="bank-term-tag">${escapeHtml(term)}</span>` : '',
         label: term ? title + ' · ' + term : title
     };
 }
 
 async function loadBankChapters() {
+    const container = document.getElementById('bank-chapters-container');
+    const filter = document.getElementById('bank-term');
+    document.querySelector('#hero-start span').textContent = sessionActive ? '继续练习' : '开始刷题';
     try {
-        // 使用 StorageService 统一调用
         const data = await window.storageService.getStatsByBank();
-        
-        const container = document.getElementById('bank-chapters-container');
-        if (!container) return;
-        
-        if (data.success && Object.keys(data.stats).length > 0) {
-            container.innerHTML = Object.entries(data.stats).map(([bankName, bankData]) => {
-                const chaptersHtml = Object.entries(bankData.chapters).map(([chapterName, count]) => `
-                    <div class="chapter-item">
-                        <span class="chapter-name" title="${escapeHtml(chapterName)}">${escapeHtml(chapterName)}</span>
-                        <span class="chapter-count">${count}题</span>
-                    </div>
-                `).join('');
-                
-                return `
-                    <div class="bank-chapter-group">
-                        <div class="bank-title">
-                            <i class="fas fa-book"></i>
-                            ${bankPresentation(bankName).title} ${bankPresentation(bankName).badge}
-                            <span class="bank-count">(共${bankData.total}题)</span>
-                        </div>
-                        <div class="chapter-list">
-                            ${chaptersHtml}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        } else {
-            container.innerHTML = `
-                <div class="empty-state">
-                    <i class="fas fa-inbox"></i>
-                    <p>${window.STATIC_MODE ? '暂无题库' : '暂无题库，请先导入题库'}</p>
-                </div>
-            `;
+        if (!data.success) throw new Error(data.error);
+        const banks = Object.entries(data.stats).map(([name, stats]) => ({
+            name, ...bankPresentation(name), total: stats.total, chapters: Object.entries(stats.chapters)
+        }));
+        banks.sort((a, b) => b.term.localeCompare(a.term) || a.name.localeCompare(b.name, 'zh-CN'));
+        // 同一课程的不同学期共用书脊颜色，筛选时也保持一致。
+        const covers = new Map();
+        for (const {title} of banks) {
+            if (!covers.has(title)) covers.set(title, covers.size % 5 + 1);
         }
+        const terms = [...new Set(banks.map(bank => bank.term).filter(Boolean))];
+        const previous = filter.value;
+        filter.replaceChildren(new Option('全部学期', ''), ...terms.map(term => new Option(term, term)));
+        filter.hidden = !terms.length || banks.every(bank => bank.term === terms[0]);
+        if (terms.includes(previous)) filter.value = previous;
+
+        function renderCourses() {
+            const visible = banks.filter(bank => !filter.value || bank.term === filter.value);
+            if (!visible.length) {
+                container.innerHTML = emptyBankList();
+                return;
+            }
+            container.innerHTML = visible.map(bank => `
+                <article class="course-row" data-cover="${covers.get(bank.title)}">
+                    <details>
+                        <summary>
+                            <span class="book-mark" aria-hidden="true"></span>
+                            <span class="course-name"><span class="course-title">${bank.title}</span><small>${escapeHtml(bank.term)}</small></span>
+                            <span class="course-total">${bank.total} 题</span>
+                            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                        </summary>
+                        <div class="chapter-list">${bank.chapters.map(([chapter, count]) => `
+                            <button type="button" class="chapter-item">
+                                <span>${escapeHtml(chapter)}</span><span>${count} 题 <i class="fas fa-angle-right" aria-hidden="true"></i></span>
+                            </button>`).join('')}
+                        </div>
+                    </details>
+                    <button type="button" class="btn btn-secondary btn-small course-start" aria-label="练习${escapeHtml(bank.label)}">练习</button>
+                </article>`).join('');
+            // 直接绑定原始名称，避免将题库和章节名称拼进事件脚本。
+            [...container.children].forEach((row, index) => {
+                const bank = visible[index];
+                const practice = (chapter = '') => switchPage('practice', {mode:'sequence', bank:bank.name, chapter});
+                row.querySelector('.course-start').onclick = () => practice();
+                row.querySelectorAll('.chapter-item').forEach((button, i) => {
+                    button.onclick = () => practice(bank.chapters[i][0]);
+                });
+            });
+        }
+        filter.onchange = renderCourses;
+        renderCourses();
     } catch (error) {
+        filter.hidden = true;
+        container.innerHTML = '<p class="empty-state">题库读取失败，请刷新重试。</p>';
         console.error('加载题库章节失败:', error);
     }
 }
 
 // ==================== 题库管理 ====================
+function emptyBankList() {
+    return `
+        <div class="empty-state">
+            <i class="fas fa-inbox" aria-hidden="true"></i>
+            <p>暂无题库</p>
+            ${window.STATIC_MODE || !isLocalClient ? '' : `
+                <button class="btn btn-primary import-btn" onclick="switchPage('import')">
+                    <i class="fas fa-upload" aria-hidden="true"></i> 导入题库
+                </button>`}
+        </div>`;
+}
+
 async function loadBanks() {
     try {
         const data = await window.storageService.getBanks();
@@ -403,7 +433,7 @@ async function loadBanks() {
                         <div class="bank-name">${bankPresentation(bank.name).title}</div>
                         ${bankPresentation(bank.name, bank.semester).badge}
                         <div class="bank-meta">
-                            导入时间: ${escapeHtml(bank.import_time)} | 源文件: ${escapeHtml(bank.source_file)}
+                            ${escapeHtml(bank.source_file)} <time>${escapeHtml(bank.import_time)} 导入</time>
                         </div>
                     </div>
                     <div class="bank-stats">
@@ -420,15 +450,7 @@ async function loadBanks() {
                 </div>
             `).join('');
         } else {
-            bankList.innerHTML = `
-                <div class="empty-state">
-                    <i class="fas fa-inbox"></i>
-                    <p>${window.STATIC_MODE ? '暂无题库' : '暂无题库，请先导入题库'}</p>
-${window.STATIC_MODE ? '' : `                    <button class="btn btn-primary" onclick="switchPage('import')">
-                        <i class="fas fa-upload"></i> 导入题库
-                    </button>`}
-                </div>
-            `;
+            bankList.innerHTML = emptyBankList();
         }
         
         // 隐藏题目浏览器
@@ -507,7 +529,7 @@ async function loadQuestions() {
                     : optionEntries;
                 const answerBlock = isBackMode && !hasNoAnswer(q) ? '' : `
                     <div class="question-answer">
-                        <i class="fas fa-check-circle"></i> 正确答案: ${escapeHtml(q.answer.join(''))}
+                        <i class="fas fa-check-circle"></i> 正确答案：${escapeHtml(q.answer.join(''))}
                     </div>`;
                 const actionBlock = isBackMode ? '' : `
                     <div class="question-actions">
@@ -715,10 +737,16 @@ function removeEditOption(key) {
 }
 
 // ==================== 刷题功能 ====================
-async function loadPracticeOptions() {
+let practiceOptionsRevision = 0;
+async function loadPracticeOptions(preset = {}) {
+    const revision = ++practiceOptionsRevision;
+    availabilityRevision++;
+    availabilityReady = false;
+    document.getElementById('start-practice-btn').disabled = true;
     try {
         const data = await window.storageService.getBanks();
         
+        if (revision !== practiceOptionsRevision || sessionActive || currentPage !== 'practice') return;
         const select = document.getElementById('practice-bank');
         select.innerHTML = '<option value="">全部题库</option>';
         document.getElementById('practice-chapter').replaceChildren(new Option('全部章节', ''));
@@ -728,15 +756,31 @@ async function loadPracticeOptions() {
                 select.innerHTML += `<option value="${escapeHtml(bank.name)}">${escapeHtml(bankPresentation(bank.name, bank.semester).label)} (${bank.question_count}题)</option>`;
             });
         } else {
-            console.warn('loadPracticeOptions: 题库数据异常', data);
+            throw new Error(data.error || '题库数据异常');
         }
         
         select.onchange = () => {
             loadPracticeChapters();
             refreshPracticeAvailability();
         };
+        if (preset.mode) document.getElementById('practice-mode').value = preset.mode;
+        if (preset.bank) {
+            select.value = preset.bank;
+            if (!select.value) showToast('该题库已变更，请重新选择。', 'warning');
+            await loadPracticeChapters();
+            if (revision !== practiceOptionsRevision || sessionActive || currentPage !== 'practice') return;
+            if (select.value === preset.bank && preset.chapter) {
+                const chapter = document.getElementById('practice-chapter');
+                chapter.value = preset.chapter;
+                if (!chapter.value) {
+                    chapter.value = '';
+                    showToast('该章节已变更，请重新选择。', 'warning');
+                }
+            }
+        }
         onPracticeModeChange();
     } catch (error) {
+        document.getElementById('quantity-feedback').textContent = '题库读取失败，请重新进入练习。';
         console.error('加载题库选项失败:', error);
     }
 }
@@ -786,7 +830,7 @@ function showPracticeSettings() {
     }
     
     // 返回设置页时展开排行榜面板
-    document.getElementById('ranking-panel-wrapper').classList.remove('collapsed');
+    togglePanel('ranking-panel-wrapper', true);
 }
 
 async function startPractice(examMode = false) {
@@ -1003,7 +1047,7 @@ function renderQuestion() {
         
         optionsList.innerHTML = optionEntries.map(([key, value]) => {
             const isSelected = selectedAnswers.includes(key) ? 'selected' : '';
-            return `<button class="option-btn ${isSelected}" onclick="selectOption('${escapeAttr(key)}', ${isMultiSelect(question.type)})" data-key="${escapeHtml(key)}">
+            return `<button class="option-btn ${isSelected}" aria-pressed="${!!isSelected}" onclick="selectOption('${escapeAttr(key)}', ${isMultiSelect(question.type)})" data-key="${escapeHtml(key)}">
                 <span class="option-key">${escapeHtml(key)}</span>
                 <span class="option-text">${escapeHtml(value)}</span>
             </button>`;
@@ -1024,7 +1068,7 @@ function renderQuestion() {
             const isCorrect = result.correctAnswer.includes(key) ? 'correct' : '';
             const isWrong = result.userAnswer.includes(key) && !result.correctAnswer.includes(key) ? 'wrong' : '';
             const isSelected = result.userAnswer.includes(key) ? 'selected' : '';
-            return `<button class="option-btn ${isCorrect} ${isWrong} ${isSelected} disabled" data-key="${escapeHtml(key)}">
+            return `<button class="option-btn ${isCorrect} ${isWrong} ${isSelected} disabled" disabled aria-pressed="${!!isSelected}" data-key="${escapeHtml(key)}">
                 <span class="option-key">${escapeHtml(key)}</span>
                 <span class="option-text">${escapeHtml(value)}</span>
             </button>`;
@@ -1048,7 +1092,7 @@ function renderQuestion() {
         selectedAnswers = [...(result.userAnswer || [])];
         // 刷题模式未作答：正常渲染
         optionsList.innerHTML = optionEntries.map(([key, value]) => `
-            <button class="option-btn ${selectedAnswers.includes(key) ? 'selected' : ''}" onclick="selectOption('${escapeAttr(key)}', ${isMultiSelect(question.type)})" data-key="${escapeHtml(key)}">
+            <button class="option-btn ${selectedAnswers.includes(key) ? 'selected' : ''}" aria-pressed="${selectedAnswers.includes(key)}" onclick="selectOption('${escapeAttr(key)}', ${isMultiSelect(question.type)})" data-key="${escapeHtml(key)}">
                 <span class="option-key">${escapeHtml(key)}</span>
                 <span class="option-text">${escapeHtml(value)}</span>
             </button>
@@ -1090,6 +1134,9 @@ function selectOption(key, isMulti) {
         selectedAnswers = [key];
     }
     
+    document.querySelectorAll('.option-btn').forEach(option => {
+        option.setAttribute('aria-pressed', String(option.classList.contains('selected')));
+    });
     // 模拟考试模式：自动保存选择的答案（不判分）
     if (isExamMode) {
         saveExamAnswer();
@@ -1180,6 +1227,7 @@ async function submitAnswer() {
         // 刷题模式：显示答案
         document.querySelectorAll('.option-btn').forEach(btn => {
             btn.classList.add('disabled');
+            btn.disabled = true;
             const key = btn.dataset.key;
             
             if (correctAnswer.includes(key)) {
@@ -1424,58 +1472,13 @@ function showResultQuestion(index) {
         <div class="result-question-content">${index + 1}. ${escapeHtml(question.question)}</div>
         <div class="result-options-list">${optionsHtml}</div>
         <div class="result-answer-info">
-            <span class="your-answer"><i class="fas fa-user"></i> 你的答案: ${escapeHtml(userAnswerText)}</span>
-            <span class="correct-answer"><i class="fas fa-check"></i> 正确答案: ${escapeHtml(correctAnswerText)}</span>
+            <span class="your-answer"><i class="fas fa-user"></i> 你的答案：${escapeHtml(userAnswerText)}</span>
+            <span class="correct-answer"><i class="fas fa-check"></i> 正确答案：${escapeHtml(correctAnswerText)}</span>
         </div>
     `;
 }
 
-// ==================== 设置 ====================
-async function loadConfig() {
-    try {
-        const data = await window.storageService.getConfig();
-
-        if (data.success) {
-            var dataPathEl = document.getElementById('data-path');
-            if (dataPathEl) dataPathEl.value = data.config.data_path || '';
-            var currentDataFileEl = document.getElementById('current-data-file');
-            if (currentDataFileEl) {
-                currentDataFileEl.textContent =
-                    (data.config.data_path || '') + '/' + (data.config.questions_file || '');
-            }
-        }
-    } catch (error) {
-        console.error('加载配置失败:', error);
-    }
-}
-
-async function saveSettings() {
-    const dataPath = document.getElementById('data-path').value.trim();
-    
-    if (!dataPath) {
-        showToast('请输入数据存储路径', 'warning');
-        return;
-    }
-    
-    try {
-        const configData = {
-            data_path: dataPath,
-            questions_file: 'questions.json'
-        };
-
-        const data = await window.storageService.saveConfig(configData);
-        
-        if (data.success) {
-            showToast('设置已保存', 'success');
-            loadConfig();
-        } else {
-            showToast(data.error, 'error');
-        }
-    } catch (error) {
-        showToast('保存设置失败: ' + error.message, 'error');
-    }
-}
-
+// ==================== 本地缓存 ====================
 function confirmClearCache() {
     const serverRecords = !window.STATIC_MODE && !window.storageService.isLocalFile && isLocalClient;
     const message = window.STATIC_MODE
@@ -1541,10 +1544,6 @@ function closeModal(cancelled = true) {
     closeAccessibleDialog('confirm-modal');
     const callback = confirmCancelCallback; confirmCancelCallback = null;
     if (cancelled) callback?.();
-}
-
-function browseDataPath() {
-    showToast('请在输入框中直接输入路径', 'warning');
 }
 
 // ==================== 排名系统 ====================
@@ -1826,7 +1825,7 @@ async function loadWrongBanks() {
                         <div class="bank-name">${bankPresentation(bankName).title}</div>
                         ${bankPresentation(bankName).badge}
                         <div class="bank-meta">
-                            单选: ${stats.single}题 | 多选: ${stats.multi}题 | 判断: ${stats.judge || 0}题
+                            单选 ${stats.single} 题 · 多选 ${stats.multi} 题 · 判断 ${stats.judge || 0} 题
                         </div>
                     </div>
                     <div class="bank-stats">
@@ -1846,7 +1845,7 @@ async function loadWrongBanks() {
             bankList.innerHTML = `
                 <div class="empty-state">
                     <i class="fas fa-smile"></i>
-                    <p>错题本为空，继续保持！</p>
+                    <p>暂无错题</p>
                 </div>
             `;
         }
@@ -1901,8 +1900,8 @@ async function loadWrongQuestions(bankName) {
                         }).join('')}
                     </div>
                     <div class="question-answer">
-                        <i class="fas fa-check-circle"></i> 正确答案: ${escapeHtml(q.answer.join(''))}
-                        ${q.last_wrong_answer ? `<span style="margin-left:15px; color:var(--danger-color);"><i class="fas fa-times-circle"></i> 上次答案: ${escapeHtml(q.last_wrong_answer.join(''))}</span>` : ''}
+                        <i class="fas fa-check-circle"></i> 正确答案：${escapeHtml(q.answer.join(''))}
+                        ${q.last_wrong_answer ? `<span style="margin-left:15px; color:var(--danger-color);"><i class="fas fa-times-circle"></i> 上次答案：${escapeHtml(q.last_wrong_answer.join(''))}</span>` : ''}
                     </div>
                     <div class="question-actions">
                         <button class="btn btn-success btn-small" onclick="removeFromWrongbook('${escapeAttr(q.id)}')">
@@ -2020,13 +2019,13 @@ async function loadProgressList() {
                     'wrong': '错题练习'
                 };
                 return `
-                    <div class="progress-item" onclick="loadProgress('${escapeAttr(p.id)}')">
-                        <div>
-                            <div class="mode-name">${modeNames[p.mode] || '刷题'}</div>
-                            <div class="progress-info">${escapeHtml(p.bank || '全部')} | ${escapeHtml(p.current_index + 1)}/${escapeHtml(p.total)}题</div>
-                        </div>
+                    <div class="progress-item">
+                        <button class="resume-progress" onclick="loadProgress('${escapeAttr(p.id)}')">
+                            <span class="mode-name">${modeNames[p.mode] || '刷题'}</span>
+                            <span class="progress-info">${escapeHtml(bankPresentation(p.bank || '全部').label)} · ${escapeHtml(p.current_index + 1)}/${escapeHtml(p.total)}题</span>
+                        </button>
                         <div class="progress-actions">
-                            <button class="btn btn-danger btn-small" onclick="event.stopPropagation(); deleteProgress('${escapeAttr(p.id)}')">
+                            <button class="btn btn-danger btn-small" aria-label="删除进度" onclick="deleteProgress('${escapeAttr(p.id)}')">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
@@ -2075,243 +2074,6 @@ async function deleteProgress(progressId, silent = false) {
             showToast('删除失败: ' + error.message, 'error');
         }
     }
-}
-
-// ==================== 动画系统 ====================
-function initParticles() {
-    var container = document.getElementById('particlesBg');
-    if (!container) return;
-
-    var particleCount = 25;
-    var colors = [
-        'rgba(124, 92, 252, 0.5)',
-        'rgba(167, 139, 250, 0.4)',
-        'rgba(236, 72, 153, 0.35)',
-        'rgba(59, 130, 246, 0.4)',
-        'rgba(251, 146, 60, 0.35)',
-        'rgba(16, 185, 129, 0.3)',
-        'rgba(196, 181, 253, 0.3)'
-    ];
-
-    for (var i = 0; i < particleCount; i++) {
-        var p = document.createElement('div');
-        p.className = 'particle';
-        var size = Math.random() * 4 + 2;
-        p.style.width = size + 'px';
-        p.style.height = size + 'px';
-        p.style.left = Math.random() * 100 + '%';
-        p.style.background = colors[Math.floor(Math.random() * colors.length)];
-        p.style.boxShadow = '0 0 ' + (size * 2) + 'px ' + colors[Math.floor(Math.random() * colors.length)];
-        p.style.animationDuration = (Math.random() * 15 + 10) + 's';
-        p.style.animationDelay = (Math.random() * 10) + 's';
-        container.appendChild(p);
-    }
-}
-
-function initScrollReveal() {
-    var elements = document.querySelectorAll('.scroll-reveal, .scroll-reveal-left, .scroll-reveal-right, .scroll-reveal-scale');
-    if (!elements.length) return;
-
-    if ('IntersectionObserver' in window) {
-        var observer = new IntersectionObserver(function(entries) {
-            entries.forEach(function(entry) {
-                if (entry.isIntersecting) {
-                    var delay = entry.target.getAttribute('data-reveal-delay');
-                    if (delay) {
-                        setTimeout(function() { entry.target.classList.add('revealed'); }, parseInt(delay));
-                    } else {
-                        entry.target.classList.add('revealed');
-                    }
-                } else {
-                    entry.target.classList.remove('revealed');
-                }
-            });
-        }, { threshold: 0.05, rootMargin: '0px 0px -40px 0px' });
-
-        elements.forEach(function(el) {
-            observer.observe(el);
-        });
-
-        window._scrollRevealObserver = observer;
-    } else {
-        elements.forEach(function(el) {
-            el.classList.add('revealed');
-        });
-    }
-}
-
-function resetScrollReveal() {
-    if (window._scrollRevealObserver) {
-        window._scrollRevealObserver.disconnect();
-        window._scrollRevealObserver = null;
-    }
-    var elements = document.querySelectorAll('.scroll-reveal, .scroll-reveal-left, .scroll-reveal-right, .scroll-reveal-scale');
-    elements.forEach(function(el) { el.classList.remove('revealed'); });
-    setTimeout(function() { initScrollReveal(); }, 100);
-}
-
-function initMouseGlow() {
-    var glow = document.getElementById('mouseGlow');
-    if (!glow) return;
-
-    var rafId = null;
-    var targetX = 0, targetY = 0;
-
-    document.addEventListener('mousemove', function(e) {
-        targetX = e.clientX;
-        targetY = e.clientY;
-        if (!rafId) {
-            rafId = requestAnimationFrame(function() {
-                glow.style.left = targetX + 'px';
-                glow.style.top = targetY + 'px';
-                rafId = null;
-            });
-        }
-    });
-}
-
-function initButtonRipple() {
-    document.addEventListener('click', function(e) {
-        var btn = e.target.closest('.btn');
-        if (!btn) return;
-
-        var ripple = document.createElement('span');
-        ripple.className = 'btn-ripple';
-        var rect = btn.getBoundingClientRect();
-        var size = Math.max(rect.width, rect.height);
-        ripple.style.width = ripple.style.height = size + 'px';
-        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-        btn.appendChild(ripple);
-
-        setTimeout(function() {
-            if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
-        }, 600);
-    });
-}
-
-var fcState = {
-    current: 0,
-    total: 0,
-    isDragging: false,
-    startX: 0,
-    currentX: 0,
-    dragThreshold: 30,
-    visibleCount: 5,
-    cardWidth: 420,
-    isAnimating: false
-};
-
-function initFeaturesCarousel() {
-    var wrap = document.getElementById('featuresCardsWrap');
-    var track = document.getElementById('featuresCardsTrack');
-    if (!wrap || !track) return;
-    var cards = track.querySelectorAll('.feature-card');
-    fcState.total = cards.length;
-    fcState.current = 0;
-    if (fcState.total === 0) return;
-
-    fcState.cardWidth = window.innerWidth <= 768 ? 260 : 420;
-
-    wrap.addEventListener('mousedown', function(e) {
-        if (fcState.isAnimating) return;
-        fcState.isDragging = true;
-        fcState.startX = e.clientX;
-        fcState.currentX = e.clientX;
-        wrap.style.cursor = 'grabbing';
-        e.preventDefault();
-    });
-    document.addEventListener('mousemove', function(e) {
-        if (!fcState.isDragging) return;
-        fcState.currentX = e.clientX;
-    });
-    document.addEventListener('mouseup', function() {
-        if (!fcState.isDragging) return;
-        fcState.isDragging = false;
-        wrap.style.cursor = 'grab';
-        var dx = fcState.currentX - fcState.startX;
-        if (Math.abs(dx) > fcState.dragThreshold) {
-            scrollFeatures(dx > 0 ? -1 : 1);
-        }
-    });
-
-    wrap.addEventListener('touchstart', function(e) {
-        if (fcState.isAnimating) return;
-        fcState.isDragging = true;
-        fcState.startX = e.touches[0].clientX;
-        fcState.currentX = e.touches[0].clientX;
-        e.preventDefault();
-    }, { passive: false });
-    wrap.addEventListener('touchmove', function(e) {
-        if (!fcState.isDragging) return;
-        fcState.currentX = e.touches[0].clientX;
-    }, { passive: false });
-    wrap.addEventListener('touchend', function() {
-        if (!fcState.isDragging) return;
-        fcState.isDragging = false;
-        var dx = fcState.currentX - fcState.startX;
-        if (Math.abs(dx) > fcState.dragThreshold) {
-            scrollFeatures(dx > 0 ? -1 : 1);
-        }
-    });
-
-    window.addEventListener('resize', function() {
-        fcState.cardWidth = window.innerWidth <= 768 ? 260 : 420;
-        updateCarouselDisplay();
-    });
-
-    updateCarouselDisplay();
-}
-
-function scrollFeatures(direction) {
-    if (fcState.total === 0 || fcState.isAnimating) return;
-    fcState.current = (fcState.current + direction + fcState.total) % fcState.total;
-    fcState.isAnimating = true;
-    updateCarouselDisplay();
-    setTimeout(function() { fcState.isAnimating = false; }, 400);
-}
-
-function getCardOffsetFromCenter(idx, current) {
-    var diff = idx - current;
-    var half = Math.floor(fcState.total / 2);
-    if (diff > half) diff -= fcState.total;
-    if (diff < -half) diff += fcState.total;
-    return diff;
-}
-
-function updateCarouselDisplay() {
-    var wrap = document.getElementById('featuresCardsWrap');
-    var track = document.getElementById('featuresCardsTrack');
-    if (!wrap || !track || fcState.total === 0) return;
-
-    var wrapWidth = wrap.offsetWidth;
-    var wrapHeight = wrap.offsetHeight;
-    var cardW = fcState.cardWidth;
-    var cardH = 260;
-    var centerX = wrapWidth / 2 - cardW / 2;
-    var centerY = wrapHeight / 2 - cardH / 2;
-    var visibleCount = fcState.total >= 4 ? Math.floor(fcState.total / 2) : fcState.total;
-
-    var cards = track.querySelectorAll('.feature-card');
-    cards.forEach(function(card, i) {
-        var offset = getCardOffsetFromCenter(i, fcState.current);
-        var absOffset = Math.abs(offset);
-        var isVisible = absOffset <= Math.ceil(visibleCount / 2);
-        var scale = isVisible ? (1 - absOffset * 0.1) : 0.85;
-        var opacity = isVisible ? (1 - absOffset * 0.22) : 0;
-        var tx = centerX + offset * (cardW * 0.55);
-        var ty = centerY + absOffset * 10;
-        var zIndex = fcState.total - absOffset;
-
-        card.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.4s ease';
-        card.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
-        card.style.opacity = opacity;
-        card.style.zIndex = zIndex;
-        card.style.pointerEvents = isVisible ? 'auto' : 'none';
-
-        if (offset === 0) card.classList.add('is-active');
-        else card.classList.remove('is-active');
-    });
 }
 
 function toggleMobileMenu() {

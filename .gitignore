@@ -10,9 +10,9 @@ develop-eggs/
 downloads/
 eggs/
 .eggs/
-# Python lib directories (仅忽略根目录的 Python lib)
-lib/
-lib64/
+# 只忽略根目录的 Python 依赖目录
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -34,9 +34,8 @@ env/
 *.swo
 *~
 
-# 项目数据
-# 不忽略data目录，允许题库数据上传到GitHub
-uploads/
+# 临时上传目录
+/uploads/
 
 # 日志
 *.log
@@ -46,18 +45,6 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# 上传的临时文件（仅忽略 uploads 目录）
-uploads/*.doc
-uploads/*.docx
-uploads/*.txt
-uploads/*.pdf
-
-# 保留必要文件
-!requirements.txt
-!resources/question-banks/*.txt
-!resources/question-banks/*.doc
-!resources/question-banks/*.docx
 
 # 临时文件
 tmp/
@@ -72,6 +59,7 @@ htmlcov/
 *.cover
 .hypothesis/
 
-!frontend/js/lib/
-!static-site/js/lib/
+# 浏览器校验产物
+.playwright-cli/
+/output/playwright/
 

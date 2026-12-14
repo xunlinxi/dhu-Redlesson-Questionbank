@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 940 360">
+  <defs>
+    <radialGradient id="halo">
+      <stop offset=".37" stop-color="#e8ffff"/>
+      <stop offset=".49" stop-color="#72eeff" stop-opacity=".78"/>
+      <stop offset=".67" stop-color="#33beec" stop-opacity=".31"/>
+      <stop offset="1" stop-color="#198fea" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x2=".36" y2="1">
+      <stop stop-color="#fffdd5"/><stop offset=".54" stop-color="#fffde8"/><stop offset="1" stop-color="#9ff9f6"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#53bfd1"/><stop offset="1" stop-color="#13519c" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="roof" x2="0" y2="1">
+      <stop stop-color="#14718a"/><stop offset="1" stop-color="#0a203e"/>
+    </linearGradient>
+    <linearGradient id="room" x2="0" y2="1">
+      <stop stop-color="#fc694a"/><stop offset="1" stop-color="#ffdf80"/>
+    </linearGradient>
+    <radialGradient id="reflection">
+      <stop stop-color="#befff4"/><stop offset=".4" stop-color="#50ddd8" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#2198c5" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="paper" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path fill="#ffb880" opacity=".22" d="M2 4h2V2H2zM6 9h2V7H6z"/>
+    </pattern>
+    <pattern id="lights" width="43" height="16" patternUnits="userSpaceOnUse">
+      <path fill="#ffb973" d="M1 2h4v4H1zM7 2h2v4H7zM25 3h7v2h-7zM15 10h3v3h-3zM20 10h2v3h-2zM34 12h7v1h-7z"/>
+      <path fill="#98f9ed" d="M35 2h3v4h-3zM3 11h7v2H3z"/>
+    </pattern>
+    <pattern id="tile" width="5" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 0v10" stroke="#2f7790" stroke-width="1"/>
+    </pattern>
+    <path id="spark" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12Z" fill="currentColor"/>
+    <!-- Each tier shares the same flared eaves, gallery and lattice windows. -->
+    <g id="tier">
+      <path fill="#091934" d="M-41-1H41V35H-41Z"/>
+      <path fill="url(#room)" d="M-34 6H34V23H-34Z"/>
+      <path stroke="#672b3c" stroke-width="2" d="M-22 5V24M-16 5V24M-10 5V24M10 5V24M16 5V24M22 5V24M-34 15H34"/>
+      <path stroke="#090f2d" stroke-width="4" d="M-27 4V24M-6 4V24M6 4V24M27 4V24M-48 22H48"/>
+      <path stroke="#ed7950" stroke-width="1.7" d="M-48 18H48M-42 17V24M42 17V24M-49 24H49"/>
+      <path d="M-70 1Q-39-2-22-17H22Q39-2 70 1L57 9H-57Z" fill="#081c35"/>
+      <path id="slope" d="M-70 0Q-36 2-21-20H21Q36 2 70 0Q52 5 0 4T-70 0Z" fill="url(#roof)"/>
+      <path d="M-70 0Q-36 2-21-20H21Q36 2 70 0Q52 5 0 4T-70 0Z" fill="url(#tile)"/>
+      <path d="M-71-2Q-65 5 0 4T71-2" stroke="#4ec6cf" stroke-width="1.4" fill="none"/>
+      <path d="M-63 5Q-4 10 63 5" stroke="#f77851" stroke-width="1.6" fill="none"/>
+      <path d="M-55 7V14M55 7V14" stroke="#ffb767" stroke-width="3"/>
+    </g>
+    <g id="tower">
+      <path d="M0-85V-24M-5-59H5M-4-65H4M-3-71H3" stroke="#061c36" stroke-width="2"/>
+      <path fill="#0b2038" d="M0-64L5-38Q8-30 26-19H-26Q-8-30-5-38Z"/>
+      <circle cy="-79" r="2.6" fill="#ffb46c"/>
+      <use xlink:href="#tier" transform="scale(.83)"/>
+      <use xlink:href="#tier" transform="translate(0 33) scale(.96)"/>
+      <use xlink:href="#tier" transform="translate(0 71) scale(1.09)"/>
+      <use xlink:href="#tier" transform="translate(0 113) scale(1.26)"/>
+    </g>
+    <g id="house">
+      <path fill="#081b32" d="M-38 0H38V41H-38Z"/>
+      <path fill="url(#lights)" d="M-34 9H34V31H-34Z"/>
+      <path fill="url(#roof)" d="M-54 3Q-34 0-22-18H22Q34 0 54 3Q13 8-54 3"/>
+      <path fill="none" stroke="#ee9565" d="M-54 3Q13 8 54 3"/>
+    </g>
+    <linearGradient id="silk">
+      <stop stop-color="#bd2941"/><stop offset=".4" stop-color="#ffec9a"/><stop offset=".7" stop-color="#ff9b49"/><stop offset="1" stop-color="#eb4141"/>
+    </linearGradient>
+    <g id="lamp">
+      <path stroke="#081a32" stroke-width="2" d="M0-25V24"/>
+      <rect width="26" height="33" x="-13" y="-17" rx="12" fill="url(#silk)"/>
+      <path d="M-10-11H10M-12-7H12M-13-3H13M-13 2H13M-12 7H12M-10 11H10" stroke="#ca2d39" opacity=".5"/>
+      <path d="M-6-17H6M-6 16H6" stroke="#0b1d31" stroke-width="5"/>
+      <path d="M-1 19H1L2 32H-2Z" fill="#ff7853"/>
+    </g>
+  </defs>
+  <ellipse cx="530" cy="159" rx="305" ry="266" fill="url(#halo)"/>
+  <g fill="none" stroke="#7cebea">
+    <circle cx="530" cy="159" r="144" opacity=".6"/>
+    <circle cx="530" cy="159" r="149" stroke-dasharray="1 5"/>
+    <path d="M391 122A144 144 0 0 1 491 20" stroke-width="2"/>
+  </g>
+  <circle cx="530" cy="159" r="127" fill="url(#moon)"/>
+  <circle cx="530" cy="159" r="127" fill="url(#paper)"/>
+  <path fill="#ffd491" opacity=".17" d="M429 157q-15-67 54-87l18 8-5 24 17 9 7-8-6-16 17-13 24 3 6 19-8 13 18 14-17 31-22 11-21-23-23 8-13 21-24 8ZM590 50q49 25 62 81l-9 21-18-14 5-22-15-14-8 6-20-16 10-20Z"/>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#ffddab" stroke-width="1.3" d="M134 150L297 71M280 60L369 19M745 125L804 99"/>
+    <path stroke="#a5ffe8" stroke-width="1" d="M166 146L249 105M726 182L844 134M89 69L150 40"/>
+  </g>
+  <g color="#ffde88">
+    <use xlink:href="#spark" x="134" y="150"/><use xlink:href="#spark" x="663" y="103"/>
+    <use xlink:href="#spark" transform="translate(390 123) scale(1.45)"/>
+    <use xlink:href="#spark" transform="translate(283 58) scale(.7)"/>
+    <use xlink:href="#spark" x="735" y="61"/>
+  </g>
+  <g color="#aafff9">
+    <use xlink:href="#spark" transform="translate(173 73) scale(.54)"/>
+    <use xlink:href="#spark" x="313" y="179"/>
+    <use xlink:href="#spark" transform="translate(690 162) scale(.65)"/>
+    <use xlink:href="#spark" transform="translate(452 37) scale(.6)"/>
+    <use xlink:href="#spark" transform="translate(808 198) scale(.64)"/>
+  </g>
+  <path fill="url(#mist)" d="M0 292 150 268 235 226 269 237 368 174 458 225 486 206 533 230 716 142 772 186 877 167 940 190V306H0Z"/>
+  <path fill="#125178" d="M84 301 198 271 273 246 305 247 381 220 432 235 478 252 546 242 660 214 755 187 829 218 940 173V300Z"/>
+  <path fill="#0a3353" d="M0 280 132 244 161 246 205 220 231 226 311 258 396 268 468 279 610 263 813 209 890 233 940 218V313H0Z"/>
+  <use xlink:href="#tower" transform="translate(330 201) scale(.54)"/>
+  <use xlink:href="#tower" transform="translate(774 158) scale(.75)"/>
+  <use xlink:href="#tower" transform="translate(632 116) scale(1.08)"/>
+  <use xlink:href="#house" transform="translate(373 267) scale(.9)"/>
+  <use xlink:href="#house" transform="translate(203 273) scale(.8)"/>
+  <use xlink:href="#house" transform="translate(271 248) scale(1.5)"/>
+  <use xlink:href="#house" transform="translate(569 270) scale(.8)"/>
+  <use xlink:href="#house" transform="translate(680 251) scale(1.4)"/>
+  <use xlink:href="#house" transform="translate(814 239) scale(1.8)"/>
+  <use xlink:href="#house" transform="translate(899 200) scale(2.75)"/>
+  <path fill="#081b33" d="M0 282H940V301H0Z"/>
+  <path fill="url(#lights)" d="M154 289H438V297H154ZM550 286H919V297H550Z"/>
+  <ellipse fill="url(#reflection)" cx="488" cy="306" rx="403" ry="57"/>
+  <path fill="none" stroke="#0a273c" stroke-width="8" d="M299 300Q468 231 638 300"/>
+  <path fill="none" stroke="#ff674e" stroke-width="3" d="M299 285Q468 218 638 285M299 295Q468 226 638 295M344 264V281M389 252V268M434 246V260M478 245V258M522 247V262M567 256V274M612 270V286"/>
+  <path stroke="#ffe9b0" stroke-width="2" d="M340 263h8m37-12h8m37-6h8m36-1h8m36 2h8m37 9h8m37 14h8"/>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#a6f4f6" d="M376 305h78m33 0h41m-104 4h116m21 1h39m-134 5h42m-65 2h28m-42 9h68m8-5h30m-68 15h34"/>
+    <path stroke="#eb9e75" stroke-width="2" d="M260 303h23m21 7h29m-68 6h13m37-12h37m-31 18h13m269-18h67m-28 9h13m23-4h16m-83 10h32m99-13h100m-86 9h25m7 7h23m-244-10h20"/>
+  </g>
+  <path d="M656-15Q786 100 955 9" stroke="#06152b" stroke-width="3" fill="none"/>
+  <use xlink:href="#lamp" transform="translate(702 36) rotate(9) scale(.66)"/>
+  <use xlink:href="#lamp" transform="translate(749 56) rotate(-8) scale(.82)"/>
+  <use xlink:href="#lamp" transform="translate(801 72) rotate(6) scale(1.05)"/>
+  <use xlink:href="#lamp" transform="translate(863 74) rotate(8) scale(1.4)"/>
+  <use xlink:href="#lamp" transform="translate(934 59) rotate(-5) scale(1.8)"/>
+</svg>

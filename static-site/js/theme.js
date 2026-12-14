@@ -8,11 +8,11 @@
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         const button = document.getElementById('theme-toggle');
         if (button) {
-            button.setAttribute('aria-pressed', String(dark));
+            button.lastElementChild.textContent = dark ? '日间模式' : '夜间模式';
             button.title = dark ? '切换到日间模式' : '切换到夜间模式';
+            button.setAttribute('aria-label', button.title);
             button.firstElementChild.className = dark ? 'fas fa-sun' : 'fas fa-moon';
         }
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0c0c0c' : '#fcfbff');
     }
     apply();
     system.addEventListener('change', apply);

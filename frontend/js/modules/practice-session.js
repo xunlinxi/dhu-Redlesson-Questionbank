@@ -267,7 +267,10 @@ function layoutPracticeCard() {
             }
             measured = measure(scale, density);
         }
-        const extra = Math.max(0, stage.clientHeight - measured.required - 1) / buttons.length;
+        const surplus = Math.max(0, stage.clientHeight - measured.required - 1) / buttons.length;
+        // Cap only the spare space on desktop. The measured text always gets its full height.
+        const wide = window.matchMedia('(min-width: 1025px) and (min-height: 451px)').matches;
+        const extra = wide ? Math.min(44, surplus) : surplus;
         buttons.forEach((btn, index) => {
             // Extra room becomes touchable option area. Longer options keep the height they need.
             btn.style.setProperty('--option-height', measured.natural[index] + extra + 'px');

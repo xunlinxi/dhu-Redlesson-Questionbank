@@ -1,28 +1,4 @@
-"""
-题库刷题系统后端API
-Flask应用主程序
-
-重构后的模块化结构：
-- backend/
-  - app.py          # Flask应用入口
-  - config.py       # 配置管理
-  - parser.py       # 题目解析器
-  - utils.py        # 工具函数
-  - models/         # 数据模型
-    - questions.py  # 题库数据模型
-    - rankings.py   # 排名数据模型
-    - wrongbook.py  # 错题本数据模型
-    - progress.py   # 进度数据模型
-  - routes/         # 路由模块
-    - banks.py      # 题库管理API
-    - questions.py  # 题目管理API
-    - practice.py   # 刷题API
-    - stats.py      # 统计API
-    - rankings.py   # 排名API
-    - wrongbook.py  # 错题本API
-    - progress.py   # 进度API
-    - config.py     # 配置API
-"""
+"""题库刷题系统的Flask应用入口，注册API并提供公共前端文件。"""
 
 import sys
 import os
@@ -35,7 +11,7 @@ if BASE_DIR not in sys.path:
 from flask import Flask, send_from_directory, jsonify, request
 from flask_cors import CORS
 
-from backend.config import load_config, get_data_path
+from backend.config import load_config
 from backend.routes import (
     banks_bp, questions_bp, practice_bp, stats_bp,
     rankings_bp, wrongbook_bp, progress_bp, config_bp, client_bp

@@ -12,7 +12,8 @@ static-site/              GitHub Pages 发布目录
 data/                     题库和服务端学习记录
 config.json               服务配置
 requirements.txt          Python 依赖
-resources/question-banks/  原始题库和归档
+resources/question-banks/  按学期保留的原始题库
+docs/development.md       开发、数据与发布说明
 scripts/                  前端同步、静态题库导出和局域网工具
 .github/workflows/        源码校验与静态站点部署
 ```
@@ -27,11 +28,11 @@ python -m venv .venv
 .venv\Scripts\python.exe main.py
 ```
 
-访问 http://127.0.0.1:50000。旧版 `.doc` 解析需要 Windows、Microsoft Word 和 pywin32；其他平台使用 `.docx` 或 `.txt`。
+访问 http://127.0.0.1:50000。旧版 `.doc` 解析需要 Windows、Microsoft Word 和 pywin32；其他平台支持DOCX、TXT和文本型PDF。
 
 ## 静态网页版
 
-静态站点使用随版本发布的题库，支持刷题、错题复习和存档。需要导入文件时，请使用 Flask 版。
+静态站点使用随版本发布的题库，支持刷题、错题复习和存档。需要导入文件时可使用Flask版，或直接打开 `frontend/index.html` 导入TXT和DOCX。
 
 修改 `frontend/` 后执行：
 

@@ -32,9 +32,26 @@ def outputs():
     yield STATIC_SITE / 'index.html', (html[:start] + STATIC_SCRIPTS + '\n' + html[end:]).encode('utf-8')
 
 
+def stale_images():
+    """Only img/ is mirrored here. Static-only scripts, data and licenses stay untouched."""
+    source = SOURCE / 'img'
+    target = STATIC_SITE / 'img'
+    if not source.is_dir() or not target.is_dir():
+        return
+    for image in sorted(target.rglob('*')):
+        if image.suffix.lower() not in {'.svg', '.png', '.webp', '.jpg', '.jpeg', '.gif', '.avif', '.ico'}:
+            continue
+        if image.is_file() and not (source / image.relative_to(target)).exists():
+            if image.resolve() != image:
+                raise SystemExit(f'Refusing to prune linked path: {image}')
+            yield image
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--prune-images', action='store_true',
+                        help='Remove images from static-site/img that no longer exist in frontend/img')
     args = parser.parse_args()
     drift = []
     for target, content in outputs():
@@ -43,6 +60,11 @@ def main():
             if not args.check:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(content)
+    if args.check or args.prune_images:
+        for image in stale_images():
+            drift.append(str(image.relative_to(ROOT)))
+            if not args.check:
+                image.unlink()
     if args.check and drift:
         raise SystemExit('Out of sync:\n' + '\n'.join(drift))
     print(f'{len(drift)} files ' + ('out of sync' if args.check else 'synchronized'))

@@ -166,10 +166,17 @@ function initWorkspaceControls() {
     document.getElementById('enable-timer').addEventListener('change', () => {
         document.getElementById('practice-time').disabled = !document.getElementById('enable-timer').checked;
     });
-    const settings=document.getElementById('practice-settings');
-    const advanced=document.getElementById('practice-advanced');
-    // Move existing controls (not copies), preserving their IDs and values.
-    ['practice-chapter','practice-time','player-name'].forEach(id=>advanced.appendChild(document.getElementById(id).closest('.settings-card')));
-    settings.querySelector('.settings-row-top').appendChild(settings.querySelector('.question-config').closest('.settings-card'));
-    document.getElementById('stats-preview').classList.add('compact-availability');
+    // 旋转手机时移动原控件，保留已选章节和事件绑定。
+    const mobile = window.matchMedia('(max-width: 768px), (max-width: 1024px) and (max-height: 450px)');
+    const chapter = document.getElementById('practice-chapter').closest('.settings-card');
+    const primary = chapter.parentElement;
+    const advanced = document.getElementById('practice-advanced');
+    const summary = advanced.querySelector('summary');
+    function placeChapter() {
+        if (mobile.matches) summary.after(chapter);
+        else primary.append(chapter);
+        summary.textContent = mobile.matches ? '更多设置 · 章节、限时与昵称' : '更多设置 · 限时与昵称';
+    }
+    placeChapter();
+    mobile.addEventListener('change', placeChapter);
 }

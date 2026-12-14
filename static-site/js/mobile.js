@@ -29,7 +29,7 @@ function showRemoteBadge() {
     var badge = document.createElement('div');
     badge.className = 'storage-mode-badge';
     badge.innerHTML = '<i class="fas fa-mobile-alt"></i> 本地存储模式';
-    document.body.appendChild(badge);
+    document.querySelector('.footer-label').appendChild(badge);
 }
 
 // ==================== 本地存储功能 ====================

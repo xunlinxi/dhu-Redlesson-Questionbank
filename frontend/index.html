@@ -7,113 +7,91 @@
     <script src="js/theme.js"></script>
     <title>炸红题库</title>
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/mobile.css">
     <link rel="stylesheet" href="css/cosmic.css">
     <link rel="stylesheet" href="css/editorial.css">
     <link rel="stylesheet" href="css/workspace.css">
     <link rel="stylesheet" href="css/site.css">
-    <meta name="theme-color" content="#091c29">
+    <link rel="stylesheet" href="css/mobile.css">
+    <meta name="theme-color" content="#081a33">
+    <link rel="icon" href="img/deco/moon-book.svg" type="image/svg+xml">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
 </head>
 
 <body>
     <header class="site-header" id="topNav">
         <div class="site-bar">
-            <button class="site-brand" type="button" onclick="switchPage('dashboard')" aria-label="炸红题库首页"><i aria-hidden="true" class="fas fa-book-open"></i>炸红题库</button>
+            <button class="site-brand" type="button" onclick="switchPage('dashboard')" aria-label="炸红题库首页"><img src="img/deco/moon-book.svg" width="44" height="40" alt=""><span>炸红题库</span></button>
             <nav class="site-nav" id="primary-navigation" aria-label="主导航">
                 <button type="button" class="site-link active" data-page="dashboard" aria-current="page">首页</button>
                 <button type="button" class="site-link" data-page="practice">刷题练习</button>
-                <button type="button" class="site-link" data-page="manage">题库</button>
+                <button type="button" class="site-link" data-page="manage">题库管理</button>
                 <button type="button" class="site-link" data-page="wrongbook">错题本</button>
                 <!-- import-only -->
                 <button type="button" class="site-link" data-page="import">导入题库</button>
                 <!-- /import-only -->
             </nav>
-            <button class="theme-toggle" type="button" id="theme-toggle" aria-label="夜间模式" aria-pressed="false" title="夜间模式"><i class="fas fa-moon" aria-hidden="true"></i></button>
+            <button class="theme-toggle" type="button" id="theme-toggle"><i class="fas fa-moon" aria-hidden="true"></i><span>夜间模式</span></button>
             <button class="site-menu" type="button" id="site-menu" aria-controls="primary-navigation" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i>菜单</button>
         </div>
     </header>
     <div class="app-wrapper">
         <main class="main-content">
             <div id="dashboard-page" class="page active">
-                <div class="night-opening">
-                    <section class="hero-section" aria-labelledby="hero-heading">
-                        <div class="hero-copy">
-                            <p class="hero-eyebrow">东华大学 · 政治理论课程</p>
-                            <h1 class="hero-title" id="hero-heading">红课<em>练习室</em></h1>
-                            <p class="hero-subtitle">习概、毛概、思法、近代史、马原<br>按章练习，或用一场模拟考试检验掌握程度。</p>
-                            <div class="hero-actions">
-                                <button class="btn btn-primary" onclick="switchPage('practice')">开始刷题 <span aria-hidden="true">↗</span></button>
-                                <button class="btn btn-glass" onclick="switchPage('manage')">浏览题库</button>
-                            </div>
+                <section class="night-opening" aria-labelledby="hero-heading">
+                    <div class="festival" aria-hidden="true">
+                        <img src="img/illustrations/moonlit-bay.svg" class="moonlit-bay" alt="" fetchpriority="high">
+                        <img src="img/deco/deco_neon-cloud1.png" class="cloud cloud-west" alt="">
+                        <img src="img/deco/deco_neon-cloud2.png" class="cloud cloud-east" alt="">
+                    </div>
+                    <div class="hero-copy">
+                        <p class="hero-eyebrow">东华大学 <span>✦</span> 思想政治理论课</p>
+                        <h1 id="hero-heading">红课<em>练习室</em></h1>
+                        <div class="hero-actions">
+                            <button class="btn" id="hero-start" type="button" onclick="switchPage('practice')">
+                                <span>开始刷题</span><i aria-hidden="true" class="fas fa-arrow-right"></i>
+                            </button>
+                            <button class="btn" type="button" onclick="switchPage('manage')">
+                                <i aria-hidden="true" class="fas fa-book-open"></i>浏览题库
+                            </button>
                         </div>
-                        <div class="lunar-stage" aria-hidden="true">
-                            <img class="lunar-art" src="img/illustrations/study-moon.svg" width="480" height="480" alt="" fetchpriority="high">
+                    </div>
+                </section>
+                <div class="dashboard-layout">
+                    <section class="sheet" id="chapter-stats">
+                        <div class="module-heading">
+                            <h2>课程题库</h2>
+                            <select id="bank-term" aria-label="按学期筛选题库" hidden></select>
                         </div>
+                        <div id="bank-chapters-container"><p class="empty-state">正在读取题库…</p></div>
                     </section>
+                    <aside class="dashboard-aside">
+                        <section class="sheet">
+                            <div class="module-heading">
+                                <h2>题库统计</h2>
+                                <span class="bank-tally">共 <b id="total-banks">0</b> 个题库</span>
+                            </div>
+                            <div class="breakdown">
+                                <div class="type-chart"><div><strong id="total-questions">0</strong>总题数</div></div>
+                                <dl class="type-counts">
+                                    <div><dt>单选题</dt><dd id="single-count">0</dd></div>
+                                    <div><dt>多选题</dt><dd id="multi-count">0</dd></div>
+                                    <div><dt>判断题</dt><dd id="judge-count">0</dd></div>
+                                </dl>
+                            </div>
+                        </section>
+                        <section class="sheet review-summary">
+                            <div class="module-heading">
+                                <h2>错题本</h2>
+                                <button type="button" class="text-action" onclick="switchPage('wrongbook')">查看全部 <i aria-hidden="true" class="fas fa-chevron-right"></i></button>
+                            </div>
+                            <div class="review-body">
+                                <p><strong id="wb-total">0</strong> 道错题 <span>来自 <b id="wb-banks">0</b> 个题库</span></p>
+                                <button id="review-start" class="btn btn-secondary" onclick="switchPage('practice', {mode:'wrong'})" hidden>错题练习</button>
+                                <img src="img/deco/deco_neon-fish.png" width="104" height="119" alt="">
+                            </div>
+                        </section>
+                    </aside>
                 </div>
-                <section class="paper-band library-band"><div class="section-inner">
-                    <div class="library-heading"><h2>学习概览</h2><button type="button" onclick="switchPage('wrongbook')">我的错题本 <span aria-hidden="true">↗</span></button></div>
-                    <section class="stats-strip stagger-in">
-                    <div class="stat-pill glow-card">
-                        <div class="stat-icon-sm"><i class="fas fa-database"></i></div>
-                        <div class="stat-num" id="total-banks">0</div>
-                        <div class="stat-tag">题库</div>
-                    </div>
-                    <div class="stat-pill glow-card">
-                        <div class="stat-icon-sm accent"><i class="fas fa-question-circle"></i></div>
-                        <div class="stat-num" id="total-questions">0</div>
-                        <div class="stat-tag">题目</div>
-                    </div>
-                    <div class="stat-pill glow-card">
-                        <div class="stat-icon-sm green"><i class="fas fa-check-circle"></i></div>
-                        <div class="stat-num" id="single-count">0</div>
-                        <div class="stat-tag">单选</div>
-                    </div>
-                    <div class="stat-pill glow-card">
-                        <div class="stat-icon-sm orange"><i class="fas fa-list"></i></div>
-                        <div class="stat-num" id="multi-count">0</div>
-                        <div class="stat-tag">多选</div>
-                    </div>
-                    <div class="stat-pill glow-card">
-                        <div class="stat-icon-sm purple"><i class="fas fa-balance-scale"></i></div>
-                        <div class="stat-num" id="judge-count">0</div>
-                        <div class="stat-tag">判断</div>
-                    </div>
-                </section>
-
-                <section class="bento-grid bento-grid-two scroll-reveal" data-reveal-delay="100">
-                    <div class="bento-card deco-corner-frame" id="chapter-stats">
-                        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-                        <div class="bento-icon green"><i class="fas fa-layer-group"></i></div>
-                        <h3>题库概览</h3>
-                        <div class="bank-chapters-container" id="bank-chapters-container"></div>
-                    </div>
-                    <div class="bento-card" onclick="switchPage('wrongbook')" style="cursor:pointer">
-                        <div class="bento-icon red"><i class="fas fa-times-circle"></i></div>
-                        <h3>错题本</h3>
-                        <div class="wrongbook-mini-overview" id="wrongbook-mini-overview">
-                            <div class="wm-row">
-                                <span class="wm-row-icon"><i class="fas fa-exclamation-circle"></i></span>
-                                <span class="wm-row-num" id="wb-total">0</span>
-                                <span class="wm-row-label">道错题</span>
-                            </div>
-                            <div class="wm-row">
-                                <span class="wm-row-icon"><i class="fas fa-book"></i></span>
-                                <span class="wm-row-num" id="wb-banks">0</span>
-                                <span class="wm-row-label">个题库</span>
-                            </div>
-                            <div class="wm-row">
-                                <span class="wm-row-icon"><i class="fas fa-check-circle"></i></span>
-                                <span class="wm-row-num" id="wb-reviewed">0</span>
-                                <span class="wm-row-label">已复习</span>
-                            </div>
-                        </div>
-                        <p class="wrongbook-hint desktop-only">点击查看全部错题 →</p>
-                    </div>
-                </section>
-
-</div></section>
             </div>
 
             <!-- import-only -->
@@ -140,7 +118,7 @@
                         <div class="selected-file" id="selected-file" style="display: none;">
                             <i class="fas fa-file-alt"></i>
                             <span id="file-name"></span>
-                            <button class="btn-icon" onclick="clearFile()"><i class="fas fa-times"></i></button>
+                            <button class="btn-icon" onclick="clearFile()" aria-label="移除所选文件"><i class="fas fa-times"></i></button>
                         </div>
                         <button class="btn btn-primary btn-block" id="import-btn" onclick="importFile()" disabled>
                             <i class="fas fa-upload"></i> 开始导入
@@ -152,7 +130,7 @@
                     </div>
                     <div class="import-result" id="import-result" style="display: none;"></div>
                 </div>
-                    <aside class="import-guide"><span class="guide-label">FORMAT NOTES / 格式参考</span><h2>整理好格式，<br>导入更顺利。</h2><div class="sample-sheet"><div><span class="file-dot"></span> 我的题库.txt</div><pre>一、单项选择题
+                    <aside class="import-guide"><span class="guide-label">格式参考</span><h2>题库文件示例</h2><div class="sample-sheet"><div><span class="file-dot"></span> 我的题库.txt</div><pre>一、单项选择题
 1、题目内容（A）
 A. 选项一
 B. 选项二
@@ -164,7 +142,7 @@ B. 选项二
 答案：AB
 
 三、判断题
-3、判断内容（对）</pre></div><p>也支持“答案：A”单独一行。旧版 DOC 在离线端请先另存为 DOCX 或 TXT。</p></aside></div>
+3、判断内容（对）</pre></div><p>答案可单独写在一行。离线导入旧版DOC时，请先另存为DOCX或TXT。</p></aside></div>
             </div>
 
             <!-- /import-only -->
@@ -185,13 +163,13 @@ B. 选项二
                             <h2 id="current-bank-name"></h2>
                         </div>
                         <div class="filter-bar">
-                            <select id="filter-type">
+                            <select id="filter-type" aria-label="题目类型">
                                 <option value="">全部类型</option>
                                 <option value="single">单选题</option>
                                 <option value="multi">多选题</option>
                                 <option value="judge">判断题</option>
                             </select>
-                            <select id="filter-chapter">
+                            <select id="filter-chapter" aria-label="选择章节">
                                 <option value="">全部章节</option>
                             </select>
                             <label class="inline-toggle">
@@ -239,24 +217,24 @@ B. 选项二
                         <div class="practice-settings" id="practice-settings">
                             <div class="settings-row-top">
                                 <div class="settings-card">
-                                    <h3>选择题库</h3>
+                                    <h3><label for="practice-bank">选择题库</label></h3>
                                     <select id="practice-bank" class="form-control">
                                         <option value="">请选择题库</option>
                                     </select>
                                 </div>
                                 <div class="settings-card">
-                                    <h3>选择章节</h3>
-                                    <select id="practice-chapter" disabled class="form-control">
-                                        <option value="">全部章节</option>
-                                    </select>
-                                </div>
-                                <div class="settings-card">
-                                    <h3>做题模式</h3>
+                                    <h3><label for="practice-mode">做题模式</label></h3>
                                     <select id="practice-mode" class="form-control" onchange="onPracticeModeChange()">
                                         <option value="sequence" selected>顺序做题</option>
                                         <option value="random">随机抽题</option>
                                         <option value="exam">模拟考试</option>
                                         <option value="wrong">错题练习</option>
+                                    </select>
+                                </div>
+                                <div class="settings-card">
+                                    <h3><label for="practice-chapter">选择章节</label></h3>
+                                    <select id="practice-chapter" disabled class="form-control">
+                                        <option value="">全部章节</option>
                                     </select>
                                 </div>
                             </div>
@@ -265,15 +243,15 @@ B. 选项二
                                     <h3>题目配置</h3>
                                     <div class="question-config">
                                         <div class="config-row">
-                                            <label>单选题数量</label>
+                                            <label for="practice-single-count">单选题数量</label>
                                             <input type="number" id="practice-single-count" disabled class="form-control" value="30" min="0" max="500">
                                         </div>
                                         <div class="config-row">
-                                            <label>多选题数量</label>
+                                            <label for="practice-multi-count">多选题数量</label>
                                             <input type="number" id="practice-multi-count" disabled class="form-control" value="20" min="0" max="500">
                                         </div>
                                         <div class="config-row">
-                                            <label>判断题数量</label>
+                                            <label for="practice-judge-count">判断题数量</label>
                                             <input type="number" id="practice-judge-count" disabled class="form-control" value="10" min="0" max="500">
                                         </div>
                                         <div class="config-row">
@@ -281,18 +259,6 @@ B. 选项二
                                         </div>
                                         <div class="config-row" id="shuffle-questions-row">
                                             <label><input type="checkbox" id="shuffle-questions"> 打乱题目顺序</label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="settings-card">
-                                    <h3>限时设置</h3>
-                                    <div class="timer-config">
-                                        <div class="config-row">
-                                            <label><input type="checkbox" id="enable-timer"> 启用限时</label>
-                                        </div>
-                                        <div class="config-row">
-                                            <label>答题时间（分钟）</label>
-                                            <input type="number" id="practice-time" disabled class="form-control" value="30" min="1" max="180">
                                         </div>
                                     </div>
                                 </div>
@@ -304,12 +270,26 @@ B. 选项二
                                         <p>判断题可用: <span id="available-judge">0</span> 道</p>
                                     </div>
                                 </div>
+                            </div>
+                            <details class="practice-advanced" id="practice-advanced">
+                                <summary>更多设置 · 限时与昵称</summary>
                                 <div class="settings-card">
-                                    <h3>你的名字</h3>
+                                    <h3>限时设置</h3>
+                                    <div class="timer-config">
+                                        <div class="config-row">
+                                            <label><input type="checkbox" id="enable-timer"> 启用限时</label>
+                                        </div>
+                                        <div class="config-row">
+                                            <label for="practice-time">答题时间（分钟）</label>
+                                            <input type="number" id="practice-time" disabled class="form-control" value="30" min="1" max="180">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="settings-card">
+                                    <h3><label for="player-name">你的名字</label></h3>
                                     <input type="text" id="player-name" class="form-control" placeholder="输入名字记录成绩" value="匿名">
                                 </div>
-                            </div>
-                            <details class="practice-advanced" id="practice-advanced"><summary>更多设置 · 章节、限时与昵称</summary></details>
+                            </details>
                             <p id="quantity-feedback" role="status"></p>
                             <div class="practice-start-btn"><strong id="practice-quantity-summary" aria-live="polite">正在读取可用题量…</strong>
                                 <button class="btn btn-primary btn-large" id="start-practice-btn" disabled onclick="startPracticeByMode()">
@@ -341,7 +321,7 @@ B. 选项二
                         </div>
 
                         <div class="practice-result" id="practice-result" style="display: none;">
-                            <h2>练习完成!</h2>
+                            <h2>练习完成</h2>
                             <div class="result-stats">
                                 <div class="result-item">
                                     <span class="result-label">总题数</span>
@@ -382,14 +362,11 @@ B. 选项二
 
                     <div class="side-panels">
                         <div class="side-panel collapsible-panel" id="ranking-panel-wrapper">
-                            <div class="panel-header" onclick="togglePanel('ranking-panel-wrapper')">
-                                <h3><i class="fas fa-trophy"></i> 排行榜</h3>
-                                <div class="panel-header-right">
-                                    <button class="btn btn-small btn-danger" onclick="event.stopPropagation(); clearRankings()" title="清空排名">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                    <i class="fas fa-chevron-down toggle-icon"></i>
-                                </div>
+                            <div class="panel-header">
+                                <h3><button type="button" aria-controls="ranking-list" aria-expanded="true" onclick="togglePanel('ranking-panel-wrapper')"><i class="fas fa-trophy"></i> 排行榜<i class="fas fa-chevron-down toggle-icon"></i></button></h3>
+                                <button class="btn btn-small btn-danger" onclick="clearRankings()" title="清空排名" aria-label="清空排名">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
                             <div class="panel-content">
                                 <div class="ranking-list" id="ranking-list">
@@ -398,9 +375,8 @@ B. 选项二
                             </div>
                         </div>
                         <div class="side-panel collapsible-panel" id="progress-panel-wrapper">
-                            <div class="panel-header" onclick="togglePanel('progress-panel-wrapper')">
-                                <h3><i class="fas fa-bookmark"></i> 做题进度</h3>
-                                <i class="fas fa-chevron-down toggle-icon"></i>
+                            <div class="panel-header">
+                                <h3><button type="button" aria-controls="progress-list" aria-expanded="true" onclick="togglePanel('progress-panel-wrapper')"><i class="fas fa-bookmark"></i> 做题进度<i class="fas fa-chevron-down toggle-icon"></i></button></h3>
                             </div>
                             <div class="panel-content">
                                 <div class="progress-list" id="progress-list">
@@ -454,22 +430,21 @@ B. 选项二
                 </div>
             </div>
 
-            <div id="settings-page" class="page" style="display: none;"></div>
         </main>
     </div>
 
-    <div class="toast-container" id="toast-container"></div>
+    <div aria-live="polite" class="toast-container" id="toast-container"></div>
 
-            <div class="footer-fence" aria-hidden="true"></div>
-            <footer class="study-footer">
-                <div><strong>炸红题库</strong></div>
-                <div class="footer-actions">
-                    <button type="button" class="btn btn-ghost" onclick="confirmClearCache()">清空本地缓存</button>
-                    <button class="btn btn-ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部 ↑</button>
-                </div>
-            </footer>
+    <div class="footer-fence" aria-hidden="true"></div>
+    <footer class="study-footer">
+        <div class="footer-label"><strong>炸红题库</strong></div>
+        <div class="footer-actions">
+            <button type="button" class="btn btn-ghost" onclick="confirmClearCache()">清空本地缓存</button>
+            <button class="btn btn-ghost" onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部 ↑</button>
+        </div>
+    </footer>
 
-        <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" tabindex="-1">
+    <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" tabindex="-1">
         <div class="modal-content">
             <h3 id="confirm-title">确认</h3>
             <p id="confirm-message">确定要执行此操作吗？</p>
@@ -485,11 +460,11 @@ B. 选项二
             <h3 id="edit-dialog-title">编辑题目</h3>
             <div class="edit-form">
                 <div class="form-group">
-                    <label>题目内容</label>
+                    <label for="edit-question">题目内容</label>
                     <textarea id="edit-question" rows="3"></textarea>
                 </div>
                 <div class="form-group">
-                    <label>题目类型</label>
+                    <label for="edit-type">题目类型</label>
                     <select id="edit-type">
                         <option value="single">单选题</option>
                         <option value="multi">多选题</option>
@@ -504,8 +479,8 @@ B. 选项二
                     </button>
                 </div>
                 <div class="form-group">
-                    <label>正确答案</label>
-                    <input type="text" id="edit-answer" placeholder="例如: A 或 ABC">
+                    <label for="edit-answer">正确答案</label>
+                    <input type="text" id="edit-answer" placeholder="例如 A 或 ABC">
                 </div>
             </div>
             <div class="modal-actions">
