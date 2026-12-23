@@ -99,8 +99,14 @@
                     <h1 data-heading="LIBRARY">题库管理</h1>
                 </div>
                 <div class="manage-section">
-                    <div class="bank-list" id="bank-list"></div>
-                    <div class="question-browser" id="question-browser" style="display: none;">
+                    <div id="bank-catalog">
+                        <div class="bank-toolbar">
+                            <span id="bank-summary" role="status"></span>
+                            <select id="manage-bank-term" aria-label="按学期筛选题库" aria-controls="bank-list" hidden></select>
+                        </div>
+                        <div class="bank-list" id="bank-list"></div>
+                    </div>
+                    <div class="question-browser" id="question-browser" hidden>
                         <div class="browser-header">
                             <button class="btn btn-secondary" onclick="showBankList()">
                                 <i class="fas fa-arrow-left"></i> 返回

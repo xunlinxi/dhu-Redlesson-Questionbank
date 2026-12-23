@@ -71,9 +71,12 @@
     .import-steps {font-size: 13px; gap: 8px; display: grid; grid-template-columns: 1fr 1fr 1.2fr;}
     .import-steps b {display: block;}
     .import-steps b {margin-right: 4px;}
+    .bank-toolbar {font-size: 13px; margin-bottom: 12px;}
+    .bank-toolbar select {font-size: 13px; padding-inline: 6px;}
     .bank-term-tag {display: block; margin-block: 4px; font-size: 12px;}
     .bank-card {flex-direction: column; align-items: stretch; gap: 12px; padding: 14px;}
     .bank-name {font-size: 16px;}
+    #bank-list .bank-name {display: block; margin-right: 0; text-wrap: balance;}
     .bank-meta {font-size: 12px;}
     .bank-meta time {display: block;}
     .bank-meta time::before {content: none;}

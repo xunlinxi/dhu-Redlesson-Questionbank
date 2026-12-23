@@ -6,7 +6,7 @@ const Questions = {
     _data: null,
     _loaded: false,
     _loadingPromise: null,
-    DATA_VERSION: 7,
+    DATA_VERSION: 8,
 
     _isValidCache(cached) {
         return !!(cached && cached.banks && cached._version === this.DATA_VERSION &&
@@ -97,9 +97,13 @@ const Questions = {
                     previous.splice(next < 0 ? previous.length : next, 0, published[index]);
                 }
             }
-            if ([4, 5, 6].includes(cached?._version) && cached.banks) {
+            if ([4, 5, 6, 7].includes(cached?._version) && cached.banks) {
                 const banks = {...cached.banks};
-                for (const [version, name] of [[6, '马克思主义基本原理_2026-2027_1'], [7, '中国近现代史纲要_2026-2027_1']]) {
+                for (const [version, name] of [
+                    [6, '马克思主义基本原理_2026-2027_1'],
+                    [7, '中国近现代史纲要_2026-2027_1'],
+                    [8, '思想道德与法治_2026-2027_1'],
+                ]) {
                     if (cached._version >= version || Object.hasOwn(banks, name)) continue;
                     if (!data.banks[name]) throw new Error('缺少新版预置题库：' + name);
                     banks[name] = data.banks[name];

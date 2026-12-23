@@ -330,17 +330,37 @@ async function loadWrongBookOverview() {
     }
 }
 
-// 加载按题库分组的章节分布
+// 首页和题库管理共用课程名称、学期和排序规则。
 function bankPresentation(name, semester = '') {
     const match = name.match(/^(.+)_(\d{4}-\d{4})_([12])$/);
     const title = match ? match[1] : name;
     const term = match ? `${match[2]}学年 第${match[3]}学期` :
-        semester.replace(/学年\s*第([一二12])学期/, (_, n) => '学年 第' + ({一: 1, 二: 2}[n] || n) + '学期');
+        (semester || '').trim().replace(/学年\s*第([一二12])学期/, (_, n) => '学年 第' + ({一: 1, 二: 2}[n] || n) + '学期');
     return {
         title: escapeHtml(title), term,
         badge: term ? `<span class="bank-term-tag">${escapeHtml(term)}</span>` : '',
         label: term ? title + ' · ' + term : title
     };
+}
+
+function sortedBanks(banks) {
+    return banks.map(bank => ({...bank, ...bankPresentation(bank.name, bank.semester)}))
+        .sort((a, b) => b.term.localeCompare(a.term) || a.name.localeCompare(b.name, 'zh-CN'));
+}
+
+function bindBankTermFilter(filter, banks, render) {
+    const termOf = bank => bank.term || '未标注学期';
+    const terms = [...new Set(banks.map(termOf))];
+    const previous = filter.value;
+    filter.replaceChildren(new Option('全部学期', ''), ...terms.map(term => new Option(term, term)));
+    filter.hidden = terms.length < 2;
+    if (!filter.hidden && terms.includes(previous)) filter.value = previous;
+
+    function update() {
+        render(filter.value ? banks.filter(bank => termOf(bank) === filter.value) : banks);
+    }
+    filter.onchange = update;
+    update();
 }
 
 async function loadBankChapters() {
@@ -350,23 +370,15 @@ async function loadBankChapters() {
     try {
         const data = await window.storageService.getStatsByBank();
         if (!data.success) throw new Error(data.error);
-        const banks = Object.entries(data.stats).map(([name, stats]) => ({
-            name, ...bankPresentation(name), total: stats.total, chapters: Object.entries(stats.chapters)
-        }));
-        banks.sort((a, b) => b.term.localeCompare(a.term) || a.name.localeCompare(b.name, 'zh-CN'));
+        const banks = sortedBanks(Object.entries(data.stats).map(([name, stats]) => ({
+            name, total: stats.total, chapters: Object.entries(stats.chapters)
+        })));
         // 同一课程的不同学期共用书脊颜色，筛选时也保持一致。
         const covers = new Map();
         for (const {title} of banks) {
             if (!covers.has(title)) covers.set(title, covers.size % 5 + 1);
         }
-        const terms = [...new Set(banks.map(bank => bank.term).filter(Boolean))];
-        const previous = filter.value;
-        filter.replaceChildren(new Option('全部学期', ''), ...terms.map(term => new Option(term, term)));
-        filter.hidden = !terms.length || banks.every(bank => bank.term === terms[0]);
-        if (terms.includes(previous)) filter.value = previous;
-
-        function renderCourses() {
-            const visible = banks.filter(bank => !filter.value || bank.term === filter.value);
+        bindBankTermFilter(filter, banks, visible => {
             if (!visible.length) {
                 container.innerHTML = emptyBankList();
                 return;
@@ -397,9 +409,7 @@ async function loadBankChapters() {
                     button.onclick = () => practice(bank.chapters[i][0]);
                 });
             });
-        }
-        filter.onchange = renderCourses;
-        renderCourses();
+        });
     } catch (error) {
         filter.hidden = true;
         container.innerHTML = '<p class="empty-state">题库读取失败，请刷新重试。</p>';
@@ -421,17 +431,25 @@ function emptyBankList() {
 }
 
 async function loadBanks() {
+    const filter = document.getElementById('manage-bank-term');
+    const bankList = document.getElementById('bank-list');
+    const summary = document.getElementById('bank-summary');
+    showBankList();
     try {
         const data = await window.storageService.getBanks();
-        
-        const bankList = document.getElementById('bank-list');
-        
-        if (data.success && data.banks.length > 0) {
-            bankList.innerHTML = data.banks.map(bank => `
+        if (!data.success) throw new Error(data.error);
+        bindBankTermFilter(filter, sortedBanks(data.banks), visible => {
+            const total = visible.reduce((sum, bank) => sum + bank.question_count, 0);
+            summary.textContent = `${visible.length}个题库 · ${total}题`;
+            if (!visible.length) {
+                bankList.innerHTML = emptyBankList();
+                return;
+            }
+            bankList.innerHTML = visible.map(bank => `
                 <div class="bank-card">
-                    <div class="bank-info" onclick="browseBank('${escapeAttr(bank.name)}')">
-                        <div class="bank-name">${bankPresentation(bank.name).title}</div>
-                        ${bankPresentation(bank.name, bank.semester).badge}
+                    <div class="bank-info">
+                        <div class="bank-name">${bank.title}</div>
+                        ${bank.badge}
                         <div class="bank-meta">
                             ${escapeHtml(bank.source_file)} <time>${escapeHtml(bank.import_time)} 导入</time>
                         </div>
@@ -439,39 +457,45 @@ async function loadBanks() {
                     <div class="bank-stats">
                         <span class="bank-count">${bank.question_count} 题</span>
                         <div class="bank-actions">
-                            <button class="btn btn-secondary btn-small" onclick="browseBank('${escapeAttr(bank.name)}')">
+                            <button class="btn btn-secondary btn-small">
                                 <i class="fas fa-eye"></i> 查看
                             </button>
-                            ${window.STATIC_MODE ? '' : `<button class="btn btn-danger btn-small" onclick="confirmDeleteBank('${escapeAttr(bank.name)}')">
+                            ${window.STATIC_MODE ? '' : `<button class="btn btn-danger btn-small">
                                 <i class="fas fa-trash"></i> 删除
                             </button>`}
                         </div>
                     </div>
                 </div>
             `).join('');
-        } else {
-            bankList.innerHTML = emptyBankList();
-        }
-        
-        // 隐藏题目浏览器
-        document.getElementById('question-browser').style.display = 'none';
-        document.getElementById('bank-list').style.display = 'grid';
+            [...bankList.children].forEach((card, index) => {
+                const bank = visible[index];
+                const open = () => browseBank(bank.name, bank.label);
+                card.querySelector('.bank-info').onclick = open;
+                card.querySelector('.btn-secondary').onclick = open;
+                const remove = card.querySelector('.btn-danger');
+                if (remove) remove.onclick = () => confirmDeleteBank(bank.name);
+            });
+        });
     } catch (error) {
+        filter.hidden = true;
+        summary.textContent = '';
+        bankList.innerHTML = '<p class="empty-state">题库读取失败，请刷新重试。</p>';
         console.error('加载题库列表失败:', error);
         showToast('加载题库列表失败', 'error');
     }
 }
 
 function showBankList() {
-    document.getElementById('question-browser').style.display = 'none';
-    document.getElementById('bank-list').style.display = 'grid';
+    document.getElementById('question-browser').hidden = true;
+    document.getElementById('bank-catalog').hidden = false;
 }
 
-async function browseBank(bankName) {
+async function browseBank(bankName, label = bankPresentation(bankName).label) {
     currentBankName = bankName;
-    document.getElementById('current-bank-name').textContent = bankPresentation(bankName).label;
-    document.getElementById('bank-list').style.display = 'none';
-    document.getElementById('question-browser').style.display = 'block';
+    document.getElementById('current-bank-name').textContent = label;
+    document.getElementById('bank-catalog').hidden = true;
+    document.getElementById('question-browser').hidden = false;
+    window.scrollTo({top: 0, behavior: 'instant'});
     
     // 加载章节列表
     await loadChapters(bankName);

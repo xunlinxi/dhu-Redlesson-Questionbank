@@ -1,4 +1,9 @@
 /* Question banks, review and search */
+.bank-toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 8px; margin-bottom: 14px; font-size: 14px; color: var(--muted);
+}
+.bank-toolbar select {color: var(--ink);}
 .bank-list, .question-list {display: grid; gap: 12px;}
 .bank-card {
     display: flex; align-items: center; gap: 24px; justify-content: space-between;
