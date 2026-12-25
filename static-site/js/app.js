@@ -546,23 +546,14 @@ async function loadQuestions() {
         
         if (data.success && data.questions.length > 0) {
             questionList.innerHTML = data.questions.map((q, index) => {
-                const answerSet = new Set(q.answer || []);
-                const optionEntries = Object.entries(q.options || {});
-                const visibleOptions = isBackMode && !hasNoAnswer(q) && answerSet.size > 0
-                    ? optionEntries.filter(([key]) => answerSet.has(key))
-                    : optionEntries;
-                const answerBlock = isBackMode && !hasNoAnswer(q) ? '' : `
+                const answerSet = new Set(hasNoAnswer(q) ? [] : q.answer);
+                const isJudge = q.type === 'judge';
+                const optionKeys = isJudge ? ['对', '错'] : Object.keys(q.options || {});
+                const onlyCorrect = isBackMode && answerSet.size > 0;
+                const visibleKeys = onlyCorrect ? optionKeys.filter(key => answerSet.has(key)) : optionKeys;
+                const answerBlock = onlyCorrect ? '' : `
                     <div class="question-answer">
                         <i class="fas fa-check-circle"></i> 正确答案：${escapeHtml(q.answer.join(''))}
-                    </div>`;
-                const actionBlock = isBackMode ? '' : `
-                    <div class="question-actions">
-                        <button class="btn btn-secondary btn-small" onclick="editQuestion('${escapeAttr(q.id)}')">
-                            <i class="fas fa-edit"></i> 编辑
-                        </button>
-                        <button class="btn btn-danger btn-small" onclick="confirmDeleteQuestion('${escapeAttr(q.id)}')">
-                            <i class="fas fa-trash"></i> 删除
-                        </button>
                     </div>`;
                 return `
                 <div class="question-item ${getTypeClass(q.type)}">
@@ -575,12 +566,15 @@ async function loadQuestions() {
                     </div>
                     <div class="question-content">${listingState.questions.offset + index + 1}. ${escapeHtml(q.question)}</div>
                     <div class="question-options">
-                        ${visibleOptions.map(([key, value]) => `
-                            <div class="option-item">${escapeHtml(key)}. ${escapeHtml(value)}</div>
-                        `).join('')}
+                        ${visibleKeys.map(key => {
+                            const correctClass = answerSet.has(key) ? ' correct-answer' : '';
+                            return `<div class="option-item bank-option${correctClass}">
+                                ${isJudge ? '' : `<span class="option-key">${escapeHtml(key)}</span>`}
+                                <span class="option-text">${escapeHtml(isJudge ? key : q.options[key])}</span>
+                            </div>`;
+                        }).join('')}
                     </div>
                     ${answerBlock}
-                    ${actionBlock}
                 </div>`;
             }).join('');
         } else {

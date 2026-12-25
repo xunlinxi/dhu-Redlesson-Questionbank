@@ -89,17 +89,23 @@ html.practice-focused, body.practice-focused {height: 100%; min-height: 0; overf
 .question-card .question-header {flex: none; flex-wrap: nowrap; gap: 9px; padding: 7px 16px; border-bottom: 1px solid var(--line);}
 #question-chapter, #question-id {min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;}
 #question-id {max-width: 18ch;}
+.question-stage, .bank-option {
+    --content-leading: 1.5; --option-key-size: 28px; --option-key-font: 16px; --feedback-size: 18px;
+}
+.bank-option {
+    --option-size: 16px; --option-padding-y: 10px;
+    --content-gap: clamp(8px, 1.2vw, 12px); --option-padding-x: clamp(10px, 1.6vw, 16px);
+}
 /* practice-session.js measures natural heights, then divides the free space between options. */
 .question-stage {
-    --stem-size: 22px; --option-size: 18px; --content-leading: 1.5; --content-gap: 12px;
+    --stem-size: 22px; --option-size: 18px; --content-gap: 12px;
     --stage-padding: 16px; --option-padding-y: 12px; --option-padding-x: 16px;
-    --option-key-size: 28px; --option-key-font: 16px; --feedback-size: 18px;
     display: flex; flex-direction: column; flex: 1; min-height: 0; padding: var(--stage-padding);
     overflow: hidden; overscroll-behavior: none;
 }
 #question-content {flex: none; font-size: var(--stem-size); line-height: var(--content-leading); margin: 0 0 var(--content-gap); font-weight: 500;}
 #options-list {display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--content-gap); overflow: hidden;}
-.option-btn {
+.option-btn, .bank-option {
     display: flex; align-items: center; flex: 0 0 var(--option-height, auto); height: var(--option-height, auto);
     min-height: 0; gap: var(--content-gap); padding: var(--option-padding-y) var(--option-padding-x);
     text-align: left; border: 1px solid var(--line); background: var(--layer); border-radius: 6px;
@@ -116,11 +122,11 @@ html.practice-focused, body.practice-focused {height: 100%; min-height: 0; overf
 .option-btn.selected, .nav-btn:is(.selected,.answered) {background: var(--tint); border-color: var(--signal); color: var(--signal);}
 .option-btn.selected .option-key {background: var(--signal); color: var(--surface); border-color: transparent;}
 /* Reserve the same space before and after submission so the text never jumps. */
-.option-btn::after {
+.option-btn::after, .bank-option::after {
     content: ""; display: grid; place-items: center; flex: 0 0 var(--feedback-size); height: var(--feedback-size);
     font-size: var(--feedback-size); font-weight: bold; line-height: 1;
 }
-.option-btn.correct::after {content: "✓";}
+.option-btn.correct::after, .bank-option.correct-answer::after {content: "✓";}
 .option-btn.wrong::after {content: "✕";}
 .measuring-options #options-list, .measuring-options .option-btn {height: auto; flex: 0 0 auto;}
 .practice-actions {
@@ -171,7 +177,7 @@ html.practice-focused, body.practice-focused {height: 100%; min-height: 0; overf
 :is(.option-item, .result-option).wrong-answer, .import-result.error {
     background: var(--danger-bg); color: var(--danger); border-color: var(--danger);
 }
-.option-btn.correct .option-key {border-color: var(--success);}
+.option-btn.correct .option-key, .bank-option.correct-answer .option-key {border-color: var(--success);}
 .option-btn.correct.selected .option-key {background: var(--success); color: var(--surface);}
 .option-btn.disabled.selected {box-shadow: inset 3px 0 currentColor;}
 .option-btn.wrong .option-key {background: var(--danger); color: var(--surface); border-color: transparent;}
