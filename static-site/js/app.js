@@ -1018,6 +1018,25 @@ function updateTimerDisplay() {
     }
 }
 
+function updatePracticeActions() {
+    const question = practiceQuestions[currentQuestionIndex];
+    const pending = !isExamMode && !hasNoAnswer(question) && !questionResults[currentQuestionIndex].answered;
+    const manualSubmit = pending && isMultiSelect(question.type);
+    document.getElementById('submit-btn').style.display = manualSubmit ? 'inline-flex' : 'none';
+    const next = document.getElementById('next-btn');
+    next.style.display = manualSubmit ? 'none' : 'inline-flex';
+    next.disabled = pending;
+    if (pending) {
+        next.textContent = '点选即提交';
+    } else if (currentQuestionIndex < practiceQuestions.length - 1) {
+        next.innerHTML = '下一题 <i class="fas fa-arrow-right"></i>';
+    } else {
+        next.innerHTML = isExamMode
+            ? '提交试卷 <i class="fas fa-paper-plane"></i>'
+            : '查看结果 <i class="fas fa-flag-checkered"></i>';
+    }
+}
+
 function renderQuestion() {
     const question = practiceQuestions[currentQuestionIndex];
     const result = questionResults[currentQuestionIndex];
@@ -1047,18 +1066,12 @@ function renderQuestion() {
         optionEntries = [['对', '对'], ['错', '错']];
     }
     
-    // 模拟考试模式：允许随时修改答案，不锁定
     if (hasNoAnswer(question)) {
         selectedAnswers = [];
         document.getElementById('question-type').textContent += ' · 答案：无（不计分）';
         optionsList.innerHTML = optionEntries.map(([key, value]) =>
             `<button type="button" class="option-btn" disabled><span class="option-key">${escapeHtml(key)}</span><span class="option-text">${escapeHtml(value)}</span></button>`
         ).join('');
-        document.getElementById('answer-result').style.display = 'none';
-        document.getElementById('submit-btn').style.display = 'none';
-        const next = document.getElementById('next-btn');
-        next.style.display = 'inline-flex';
-        next.textContent = currentQuestionIndex < practiceQuestions.length - 1 ? '下一题' : (isExamMode ? '提交试卷' : '查看结果');
     } else if (isExamMode) {
         // 恢复已选答案
         selectedAnswers = result.answered ? [...result.userAnswer] : [];
@@ -1070,16 +1083,6 @@ function renderQuestion() {
                 <span class="option-text">${escapeHtml(value)}</span>
             </button>`;
         }).join('');
-        
-        document.getElementById('answer-result').style.display = 'none';
-        document.getElementById('submit-btn').style.display = 'none'; // 模拟考试不需要提交按钮
-        document.getElementById('next-btn').style.display = 'inline-flex';
-        
-        if (currentQuestionIndex === practiceQuestions.length - 1) {
-            document.getElementById('next-btn').innerHTML = '提交试卷 <i class="fas fa-paper-plane"></i>';
-        } else {
-            document.getElementById('next-btn').innerHTML = '下一题 <i class="fas fa-arrow-right"></i>';
-        }
     } else if (result.answered) {
         // 刷题模式已作答：显示完整结果
         optionsList.innerHTML = optionEntries.map(([key, value]) => {
@@ -1091,21 +1094,6 @@ function renderQuestion() {
                 <span class="option-text">${escapeHtml(value)}</span>
             </button>`;
         }).join('');
-        
-        // 隐藏结果提示框（只通过选项颜色表示正误）
-        const resultDiv = document.getElementById('answer-result');
-        resultDiv.style.display = 'none';
-        
-        // 已作答的题目隐藏提交按钮
-        document.getElementById('submit-btn').style.display = 'none';
-        document.getElementById('next-btn').style.display = 'inline-flex';
-        
-        // 更新下一题按钮文字
-        if (currentQuestionIndex === practiceQuestions.length - 1) {
-            document.getElementById('next-btn').innerHTML = '查看结果 <i class="fas fa-flag-checkered"></i>';
-        } else {
-            document.getElementById('next-btn').innerHTML = '下一题 <i class="fas fa-arrow-right"></i>';
-        }
     } else {
         selectedAnswers = [...(result.userAnswer || [])];
         // 刷题模式未作答：正常渲染
@@ -1115,14 +1103,10 @@ function renderQuestion() {
                 <span class="option-text">${escapeHtml(value)}</span>
             </button>
         `).join('');
-        
-        // 重置状态
-
-        document.getElementById('answer-result').style.display = 'none';
-        document.getElementById('submit-btn').style.display = 'inline-flex';
-        document.getElementById('next-btn').style.display = 'none';
     }
-    
+
+    document.getElementById('answer-result').style.display = 'none';
+    updatePracticeActions();
     document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
     
     // 更新导航面板
@@ -1134,7 +1118,7 @@ function selectOption(key, isMulti) {
     if (practiceFinishing || practiceFinished) return;
     const btn = document.querySelector(`.option-btn[data-key="${CSS.escape(key)}"]`);
     
-    if (btn.classList.contains('disabled')) return;
+    if (!btn || btn.disabled || btn.classList.contains('disabled')) return;
     
     if (isMulti) {
         // 多选题
@@ -1146,7 +1130,7 @@ function selectOption(key, isMulti) {
             btn.classList.add('selected');
         }
     } else {
-        // 单选题
+        // 单选题和判断题
         document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
         btn.classList.add('selected');
         selectedAnswers = [key];
@@ -1158,7 +1142,11 @@ function selectOption(key, isMulti) {
     // 模拟考试模式：自动保存选择的答案（不判分）
     if (isExamMode) {
         saveExamAnswer();
-    } else { questionResults[currentQuestionIndex].userAnswer = [...selectedAnswers]; }
+    } else if (!isMulti) {
+        return submitAnswer();
+    } else {
+        questionResults[currentQuestionIndex].userAnswer = [...selectedAnswers];
+    }
     writePracticeDraft();
 }
 
@@ -1228,19 +1216,6 @@ async function submitAnswer() {
         document.querySelectorAll('.option-btn').forEach(btn => {
             btn.classList.add('disabled');
         });
-        
-        // 更新导航
-        renderQuestionNav();
-        
-        // 切换按钮
-        document.getElementById('submit-btn').style.display = 'none';
-        document.getElementById('next-btn').style.display = 'inline-flex';
-        
-        if (currentQuestionIndex === practiceQuestions.length - 1) {
-            document.getElementById('next-btn').innerHTML = '提交试卷 <i class="fas fa-paper-plane"></i>';
-        } else {
-            document.getElementById('next-btn').innerHTML = '下一题 <i class="fas fa-arrow-right"></i>';
-        }
     } else {
         // 刷题模式：显示答案
         document.querySelectorAll('.option-btn').forEach(btn => {
@@ -1268,16 +1243,8 @@ async function submitAnswer() {
         // 更新计数
         document.getElementById('correct-num').textContent = correctCount;
         document.getElementById('wrong-num').textContent = wrongCount;
-        
-        // 切换按钮
-        document.getElementById('submit-btn').style.display = 'none';
-        document.getElementById('next-btn').style.display = 'inline-flex';
-        
-        // 如果是最后一题
-        if (currentQuestionIndex === practiceQuestions.length - 1) {
-            document.getElementById('next-btn').innerHTML = '查看结果 <i class="fas fa-flag-checkered"></i>';
-        }
     }
+    updatePracticeActions();
     renderQuestionNav();
     writePracticeDraft();
 }
