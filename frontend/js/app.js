@@ -860,7 +860,6 @@ async function startPractice(examMode = false) {
     const judgeCount = parseInt(document.getElementById('practice-judge-count').value) || 0;
     const enableTimer = document.getElementById('enable-timer').checked;
     const timeMinutes = parseInt(document.getElementById('practice-time').value) || 35;
-    const shuffleOptionsEnabled = document.getElementById('shuffle-options')?.checked || false;
     
     if ([singleCount, multiCount, judgeCount].some(n => n < 0) || singleCount + multiCount + judgeCount === 0) {
         showToast('请至少设置一种题型的数量', 'warning');
@@ -875,20 +874,10 @@ async function startPractice(examMode = false) {
         const data = await window.storageService.getPracticeRandom(filters);
         
         if (data.success && data.questions.length > 0) {
-            practiceQuestions = data.questions.map(q => {
-                if (shuffleOptionsEnabled && q.type !== 'judge') {
-                    const shuffled = shuffleEntries(Object.entries(q.options || {}), q.answer);
-                    return {
-                        ...q,
-                        shuffledOptions: shuffled.entries,
-                        shuffledAnswer: shuffled.shuffledAnswer,
-                        reverseAnswerMap: shuffled.reverseAnswerMap
-                    };
-                }
-                return { ...q, shuffledOptions: null, shuffledAnswer: null, reverseAnswerMap: null };
+            initPracticeSession(data.questions, {
+                bank, chapter, singleCount, multiCount, judgeCount,
+                enableTimer, timeMinutes, examMode, mode: examMode ? 'exam' : 'random'
             });
-            lastPracticeSettings = { bank, chapter, singleCount, multiCount, judgeCount, enableTimer, timeMinutes, examMode, shuffleOptionsEnabled, mode: examMode ? 'exam' : 'random' };
-            initPracticeSession(enableTimer, timeMinutes, examMode);
         } else {
             showToast('没有找到符合条件的题目，请调整设置', 'warning');
         }
@@ -1165,14 +1154,18 @@ function saveExamAnswer() {
     renderQuestionNav();
 }
 
-// 洗牌函数：只打乱选项内容，保持ABCD顺序不变，同时返回答案映射
+function shuffleInPlace(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+    }
+}
+
+// 只打乱选项内容，保持ABCD顺序不变，同时返回答案映射
 function shuffleEntries(entries, originalAnswer) {
     const keys = entries.map(([key]) => key).sort();
-    const shuffled = entries.map(entry => [...entry]);
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
+    const shuffled = [...entries];
+    shuffleInPlace(shuffled);
     const answerMap = {}, reverseAnswerMap = {};
     const result = shuffled.map(([originalKey, value], index) => {
         answerMap[originalKey] = keys[index];
@@ -1681,8 +1674,6 @@ async function startSequencePractice() {
     if (!await prepareNewPractice('sequence')) return;
     const bank = document.getElementById('practice-bank').value;
     const chapter = document.getElementById('practice-chapter')?.value || '';
-    const shuffleQuestions = document.getElementById('shuffle-questions')?.checked || false;
-    const shuffleOptionsEnabled = document.getElementById('shuffle-options')?.checked || false;
     const enableTimer = document.getElementById('enable-timer').checked;
     const timeMinutes = parseInt(document.getElementById('practice-time').value) || 30;
     
@@ -1695,33 +1686,13 @@ async function startSequencePractice() {
     try {
         const filters = { bank };
         if (chapter) filters.chapter = chapter;
-        if (shuffleQuestions) filters.shuffle = true;
         
         const data = await window.storageService.getPracticeSequence(filters);
         
         if (data.success && data.questions.length > 0) {
-            practiceQuestions = data.questions.map(q => {
-                if (shuffleOptionsEnabled && q.type !== 'judge') {
-                    const shuffled = shuffleEntries(Object.entries(q.options || {}), q.answer);
-                    return {
-                        ...q,
-                        shuffledOptions: shuffled.entries,
-                        shuffledAnswer: shuffled.shuffledAnswer,
-                        reverseAnswerMap: shuffled.reverseAnswerMap
-                    };
-                }
-                return { ...q, shuffledOptions: null, shuffledAnswer: null, reverseAnswerMap: null };
+            initPracticeSession(data.questions, {
+                bank, chapter, enableTimer, timeMinutes, examMode: false, mode: 'sequence'
             });
-            
-            lastPracticeSettings = { 
-                bank, chapter, 
-                singleCount: 0, multiCount: 0, 
-                enableTimer, timeMinutes, 
-                examMode: false, shuffleOptionsEnabled,
-                mode: 'sequence', shuffleQuestions
-            };
-            
-            initPracticeSession(enableTimer, timeMinutes, false);
         } else {
             showToast('没有找到符合条件的题目', 'warning');
         }
@@ -1737,7 +1708,6 @@ async function startWrongPractice() {
     const singleCount = parseInt(document.getElementById('practice-single-count').value) || 0;
     const multiCount = parseInt(document.getElementById('practice-multi-count').value) || 0;
     const judgeCount = parseInt(document.getElementById('practice-judge-count').value) || 0;
-    const shuffleOptionsEnabled = document.getElementById('shuffle-options')?.checked || false;
     const enableTimer = document.getElementById('enable-timer').checked;
     const timeMinutes = parseInt(document.getElementById('practice-time').value) || 30;
     
@@ -1754,28 +1724,10 @@ async function startWrongPractice() {
         const data = await window.storageService.getPracticeWrong(filters);
         
         if (data.success && data.questions.length > 0) {
-            practiceQuestions = data.questions.map(q => {
-                if (shuffleOptionsEnabled && q.type !== 'judge') {
-                    const shuffled = shuffleEntries(Object.entries(q.options || {}), q.answer);
-                    return {
-                        ...q,
-                        shuffledOptions: shuffled.entries,
-                        shuffledAnswer: shuffled.shuffledAnswer,
-                        reverseAnswerMap: shuffled.reverseAnswerMap
-                    };
-                }
-                return { ...q, shuffledOptions: null, shuffledAnswer: null, reverseAnswerMap: null };
+            initPracticeSession(data.questions, {
+                bank, chapter: '', singleCount, multiCount, judgeCount,
+                enableTimer, timeMinutes, examMode: false, mode: 'wrong'
             });
-            
-            lastPracticeSettings = { 
-                bank, chapter: '', 
-                singleCount, multiCount, judgeCount,
-                enableTimer, timeMinutes, 
-                examMode: false, shuffleOptionsEnabled,
-                mode: 'wrong'
-            };
-            
-            initPracticeSession(enableTimer, timeMinutes, false);
         } else {
             showToast('错题本中没有符合条件的题目', 'warning');
         }
@@ -1784,11 +1736,33 @@ async function startWrongPractice() {
     } finally { finishStartingPractice(); }
 }
 
-// 初始化练习会话（公共逻辑）
-function initPracticeSession(enableTimer, timeMinutes, examMode) {
+// 各端负责按范围和题量抽题，统一在新建练习时排列题目，恢复进度沿用已保存的顺序。
+function initPracticeSession(questions, settings) {
+    const { mode, enableTimer, timeMinutes, examMode } = settings;
+    const shuffleQuestions = document.getElementById('shuffle-questions').checked;
+    const shuffleOptionsEnabled = document.getElementById('shuffle-options').checked;
+    practiceQuestions = questions.map(q => {
+        const shuffled = shuffleOptionsEnabled && q.type !== 'judge'
+            ? shuffleEntries(Object.entries(q.options || {}), q.answer) : null;
+        return {
+            ...q,
+            shuffledOptions: shuffled?.entries ?? null,
+            shuffledAnswer: shuffled?.shuffledAnswer ?? null,
+            reverseAnswerMap: shuffled?.reverseAnswerMap ?? null
+        };
+    });
+    if (shuffleQuestions) {
+        shuffleInPlace(practiceQuestions);
+    } else if (mode !== 'sequence') {
+        const types = ['single', 'multi', 'judge'];
+        const byId = new Intl.Collator('zh-CN', { numeric: true });
+        practiceQuestions.sort((a, b) => types.indexOf(a.type) - types.indexOf(b.type) || byId.compare(a.id, b.id));
+    }
+
+    lastPracticeSettings = { ...settings, shuffleQuestions, shuffleOptionsEnabled };
     currentQuestionIndex = 0; correctCount = 0; wrongCount = 0; selectedAnswers = [];
     practiceFinishing = null; practiceFinished = false; isExamMode = examMode;
-    currentPracticeMode = lastPracticeSettings.mode;
+    currentPracticeMode = mode;
     navCurrentPage = 1; currentProgressId = null;
     questionResults = practiceQuestions.map(() => ({answered:false,userAnswer:[],correctAnswer:[],isCorrect:null}));
     const minutes = Math.max(1, Math.min(180, timeMinutes));

@@ -90,7 +90,6 @@ function reconcileQuestionCounts() {
     }
     const count = type => Number(document.getElementById('practice-' + type + '-count').value);
     document.getElementById('shuffle-options').disabled = !availabilityReady || count('single') + count('multi') === 0;
-    document.getElementById('shuffle-questions').disabled = !sequence || !availabilityReady || count('single') + count('multi') + count('judge') < 2;
     document.getElementById('quantity-feedback').textContent = sequence && bank.value && availabilityReady
         ? '顺序做题使用当前范围内的全部题目。' : adjustments.join('；');
     updateQuantitySummary();
