@@ -330,7 +330,7 @@ async function loadWrongBookOverview() {
     }
 }
 
-// 首页和题库管理共用课程名称、学期和排序规则。
+// 首页、题库管理和练习设置共用课程名称、学期和排序规则。
 function bankPresentation(name, semester = '') {
     const match = name.match(/^(.+)_(\d{4}-\d{4})_([12])$/);
     const title = match ? match[1] : name;
@@ -766,13 +766,13 @@ async function loadPracticeOptions(preset = {}) {
         
         if (revision !== practiceOptionsRevision || sessionActive || currentPage !== 'practice') return;
         const select = document.getElementById('practice-bank');
-        select.innerHTML = '<option value="">全部题库</option>';
+        select.replaceChildren(new Option('全部题库', ''));
         document.getElementById('practice-chapter').replaceChildren(new Option('全部章节', ''));
         
         if (data.success && Array.isArray(data.banks)) {
-            data.banks.forEach(bank => {
-                select.innerHTML += `<option value="${escapeHtml(bank.name)}">${escapeHtml(bankPresentation(bank.name, bank.semester).label)} (${bank.question_count}题)</option>`;
-            });
+            select.append(...sortedBanks(data.banks).map(bank =>
+                new Option(`${bank.label} (${bank.question_count}题)`, bank.name)
+            ));
         } else {
             throw new Error(data.error || '题库数据异常');
         }
@@ -1478,6 +1478,7 @@ function confirmClearCache() {
             if (!result.success) throw new Error(result.error);
             discardActivePractice();
             if (window.STATIC_MODE) {
+                localStorage.removeItem(AUTO_ADVANCE_KEY);
                 window.location.reload();
                 return;
             }

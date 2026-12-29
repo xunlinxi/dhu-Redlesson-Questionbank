@@ -178,6 +178,9 @@
     .question-config .config-row {display: flex; flex-direction: column; align-items: stretch; gap: 6px;}
     .question-config .config-row:nth-child(n+4) {grid-column: 1 / -1;}
     .question-config .config-row label {font-size: 12px;}
+    .auto-advance-config {grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; gap: 6px;}
+    .question-config .auto-advance-config label {display: inline-flex; font-size: 12px; gap: 6px;}
+    #auto-advance-delay {width: 64px;}
     .question-config input[type=number] {padding: 8px;}
     .settings-card label:has(input[type=checkbox]) {display: block;}
     .settings-card input[type=checkbox] {width: 18px; height: 18px;}

@@ -1,5 +1,6 @@
 /** Active practice lifecycle, local recovery and viewport layout. Shared by the web pages. */
 const PRACTICE_DRAFT_KEY = 'quiz_active_practice_v1_' + (window.STATIC_MODE ? 'static' : window.storageService.isLocalFile ? 'mobile' : 'web');
+const AUTO_ADVANCE_KEY = 'quiz_auto_advance';
 let sessionActive = false;
 let sessionTimerEnabled = false;
 let sessionElapsedMs = 0;
@@ -9,6 +10,40 @@ let sessionStarting = false;
 let lastRenderedQuestion = null;
 let draftStorageWarned = false;
 let autoAdvanceTimer = null;
+let autoAdvanceDelayMs = null;
+
+function initAutoAdvanceSettings() {
+    const toggle = document.getElementById('auto-advance');
+    const delay = document.getElementById('auto-advance-delay');
+    // 避免超出浏览器定时器的毫秒范围后立即触发。
+    const validDelay = seconds => Number.isFinite(seconds) && seconds >= 0 && seconds * 1000 <= 2147483647;
+    let seconds = Number(delay.defaultValue);
+    try {
+        const saved = JSON.parse(localStorage.getItem(AUTO_ADVANCE_KEY));
+        if (typeof saved?.enabled === 'boolean') toggle.checked = saved.enabled;
+        if (validDelay(saved?.seconds)) seconds = saved.seconds;
+    } catch { /* 浏览器禁用存储时仍可在当前页面调整。 */ }
+
+    function apply() {
+        delay.disabled = !toggle.checked;
+        autoAdvanceDelayMs = toggle.checked ? Math.round(seconds * 1000) : null;
+    }
+    function save() {
+        apply();
+        try {
+            localStorage.setItem(AUTO_ADVANCE_KEY, JSON.stringify({enabled: toggle.checked, seconds}));
+        } catch { /* 当前页面继续使用已选设置。 */ }
+    }
+    delay.value = seconds;
+    apply();
+    toggle.addEventListener('change', save);
+    delay.addEventListener('input', () => {
+        if (!validDelay(delay.valueAsNumber)) return;
+        seconds = delay.valueAsNumber;
+        save();
+    });
+    delay.addEventListener('blur', () => { delay.value = seconds; });
+}
 
 function cancelAutoAdvance() {
     clearTimeout(autoAdvanceTimer);
@@ -18,12 +53,12 @@ function cancelAutoAdvance() {
 function scheduleAutoAdvance() {
     cancelAutoAdvance();
     const index = currentQuestionIndex;
-    if (index >= practiceQuestions.length - 1) return;
+    if (autoAdvanceDelayMs === null || index >= practiceQuestions.length - 1) return;
     autoAdvanceTimer = setTimeout(() => {
         autoAdvanceTimer = null;
         if (!sessionActive || sessionClockStarted === null || document.hidden || activeDialog) return;
         if (currentQuestionIndex === index) nextQuestion();
-    }, 500);
+    }, autoAdvanceDelayMs);
 }
 
 function clockValues() {
@@ -316,6 +351,7 @@ function closeQuestionNavigator() {
     closeAccessibleDialog('question-nav-panel');
 }
 function initPracticeWorkspace() {
+    initAutoAdvanceSettings();
     updateDraftBanner();
     document.fonts?.ready.then(()=>{lastFitSignature='';queuePracticeLayout();});
     document.addEventListener('visibilitychange',()=>{

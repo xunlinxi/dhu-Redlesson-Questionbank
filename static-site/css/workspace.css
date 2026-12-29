@@ -7,9 +7,15 @@
 .settings-row-top .settings-card:last-child {grid-column: 1/-1;}
 .settings-card h3, .result-detail-section h3 {margin-bottom: 10px;}
 .settings-row-bottom {border-top: 1px solid var(--line); padding-top: 18px;}
-.question-config {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;}
+.question-config {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; container-type: inline-size;}
 .config-row {display: grid; font-size: 14px; gap: 6px; align-items: center;}
 .config-row:has(input[type=number]) label {color: var(--muted);}
+.auto-advance-config {grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;}
+.auto-advance-delay {display: inline-flex; align-items: center; gap: 6px; font-size: 14px;}
+#auto-advance-delay {width: 72px; padding-inline: 6px; text-align: center;}
+@container (min-width: 720px) {
+    .auto-advance-config {grid-column: auto;}
+}
 .stats-preview h3 {display: none;}
 .preview-content {
     display: flex; align-items: center; flex-wrap: wrap; gap: 6px 24px; color: var(--muted);

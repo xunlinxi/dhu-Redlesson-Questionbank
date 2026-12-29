@@ -74,6 +74,7 @@ function reconcileQuestionCounts() {
     const chapter = document.getElementById('practice-chapter');
     bank.options[0].textContent = sequence ? '请选择题库' : '全部题库';
     chapter.disabled = !bank.value || mode === 'wrong' || chapter.options.length <= 1;
+    document.getElementById('auto-advance-config').hidden = mode === 'exam';
     document.getElementById('practice-time').disabled = !document.getElementById('enable-timer').checked;
     const adjustments=[];
     for(const type of ['single','multi','judge']) {
