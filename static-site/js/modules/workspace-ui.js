@@ -12,6 +12,7 @@ function visibleDialogControls(dialog) {
     return [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length && !el.closest('[hidden]'));
 }
 function openAccessibleDialog(id, initialSelector) {
+    cancelAutoAdvance();
     const dialog=document.getElementById(id);
     dialogOrigins.set(id,document.activeElement);
     activeDialog=id;

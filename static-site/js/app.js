@@ -1236,6 +1236,7 @@ async function submitAnswer() {
         
         if (isCorrect) {
             correctCount++;
+            scheduleAutoAdvance();
         } else {
             wrongCount++;
         }

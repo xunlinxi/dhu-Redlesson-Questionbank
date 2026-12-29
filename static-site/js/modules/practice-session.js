@@ -8,12 +8,30 @@ let sessionClockStarted = null;
 let sessionStarting = false;
 let lastRenderedQuestion = null;
 let draftStorageWarned = false;
+let autoAdvanceTimer = null;
+
+function cancelAutoAdvance() {
+    clearTimeout(autoAdvanceTimer);
+    autoAdvanceTimer = null;
+}
+
+function scheduleAutoAdvance() {
+    cancelAutoAdvance();
+    const index = currentQuestionIndex;
+    if (index >= practiceQuestions.length - 1) return;
+    autoAdvanceTimer = setTimeout(() => {
+        autoAdvanceTimer = null;
+        if (!sessionActive || sessionClockStarted === null || document.hidden || activeDialog) return;
+        if (currentQuestionIndex === index) nextQuestion();
+    }, 500);
+}
 
 function clockValues() {
     const delta = sessionClockStarted === null ? 0 : Math.max(0, Date.now() - sessionClockStarted);
     return {elapsed: sessionElapsedMs + delta, remaining: Math.max(0, sessionRemainingMs - delta)};
 }
 function pausePracticeSession() {
+    cancelAutoAdvance();
     if (!sessionActive) return;
     const value = clockValues();
     sessionElapsedMs = value.elapsed;
@@ -186,6 +204,7 @@ async function restorePracticeSnapshot(progress, progressId) {
 }
 let lastFitSignature = '';
 function onPracticeQuestionRendered() {
+    cancelAutoAdvance();
     lastRenderedQuestion = currentQuestionIndex;
     lastFitSignature = '';
     if (sessionActive) writePracticeDraft();
