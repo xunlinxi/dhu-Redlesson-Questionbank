@@ -131,16 +131,23 @@ function showActivePractice() {
     updateTimerDisplay();
     requestAnimationFrame(layoutPracticeCard);
 }
+// 不同学期和旧版错题可能共用题号，混合练习还需保存每道题的所属题库。
+function practiceQuestionKey(id, bank) {
+    return bank ? JSON.stringify([bank, id]) : id;
+}
 function snapshotPractice() {
     const value = clockValues();
+    const wrongBanks = currentPracticeMode === 'wrong' ? practiceQuestions.map(q => q.bank) : undefined;
     const shuffleMap = {};
-    practiceQuestions.forEach(q => {
-        if (q.shuffledOptions) shuffleMap[q.id] = {shuffledOptions:q.shuffledOptions, shuffledAnswer:q.shuffledAnswer, reverseAnswerMap:q.reverseAnswerMap};
+    practiceQuestions.forEach((q, i) => {
+        if (!q.shuffledOptions) return;
+        const key = practiceQuestionKey(q.id, wrongBanks?.[i]);
+        shuffleMap[key] = {shuffledOptions:q.shuffledOptions, shuffledAnswer:q.shuffledAnswer, reverseAnswerMap:q.reverseAnswerMap};
     });
     return {
         version:1, progress_id:currentProgressId, mode:currentPracticeMode,
         bank:lastPracticeSettings?.bank || '', chapter:lastPracticeSettings?.chapter || '',
-        settings:{...lastPracticeSettings,playerName:document.getElementById('player-name').value}, timer_enabled:sessionTimerEnabled,
+        settings:{...lastPracticeSettings,wrongBanks,playerName:document.getElementById('player-name').value}, timer_enabled:sessionTimerEnabled,
         current_index:currentQuestionIndex, total:practiceQuestions.length,
         correct:correctCount, wrong:wrongCount,
         question_ids:practiceQuestions.map(q => q.id), shuffle_map:shuffleMap,
@@ -209,16 +216,33 @@ async function restorePracticeSnapshot(progress, progressId) {
     try {
         const ids = progress.question_ids;
         if (!Array.isArray(ids) || !ids.length) throw new Error('存档没有题目信息');
-        const data = await window.storageService.getQuestions({});
+        const wrong = progress.mode === 'wrong';
+        const wrongBanks = wrong ? progress.settings?.wrongBanks : undefined;
+        const data = wrong
+            ? await window.storageService.getWrongBook(progress.settings?.bank)
+            : await window.storageService.getQuestions({});
         if (!data.success) throw new Error(data.error || '无法读取题库');
-        const byId = new Map(data.questions.map(q=>[q.id,q]));
-        if (ids.some(id=>!byId.has(id))) throw new Error('题库已变更，部分题目不存在；草稿和存档已保留');
-        const restored = ids.map(id=>{
-            const q = {...byId.get(id)};
-            const old = progress.questions?.find(item=>item.id===id);
-            const shuffled = progress.shuffle_map?.[id] || old;
-            if (shuffled?.shuffledOptions) Object.assign(q, {shuffledOptions:shuffled.shuffledOptions,shuffledAnswer:shuffled.shuffledAnswer,reverseAnswerMap:shuffled.reverseAnswerMap});
-            return q;
+        const keyFor = q => practiceQuestionKey(q.id, wrongBanks && q.bank);
+        const keys = ids.map((id, i) => practiceQuestionKey(id, wrongBanks?.[i]));
+        const byId = new Map((data.wrong_questions || data.questions).map(q => [keyFor(q), q]));
+        // 存档之后标为已掌握的题目，仍可从原题库恢复。
+        if (wrong && keys.some(key => !byId.has(key))) {
+            const source = await window.storageService.getQuestions({bank: progress.settings?.bank});
+            if (!source.success) throw new Error(source.error || '无法读取题库');
+            for (const q of source.questions) {
+                const key = keyFor(q);
+                if (!byId.has(key)) byId.set(key, q);
+            }
+        }
+        const restored = keys.map((key, i) => {
+            if (!byId.has(key)) throw new Error('题库已变更，部分题目不存在；草稿和存档已保留');
+            const shuffled = progress.shuffle_map?.[key] || progress.questions?.find(item => item.id === ids[i]);
+            return {
+                ...byId.get(key),
+                shuffledOptions: shuffled?.shuffledOptions ?? null,
+                shuffledAnswer: shuffled?.shuffledAnswer ?? null,
+                reverseAnswerMap: shuffled?.reverseAnswerMap ?? null
+            };
         });
         pausePracticeSession();
         practiceQuestions = restored;

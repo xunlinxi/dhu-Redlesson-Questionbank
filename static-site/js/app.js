@@ -24,6 +24,7 @@ let isBackMode = false; // 背题库模式：仅显示正确选项
 let editOptionsState = []; // 编辑弹窗中当前的选项列表
 let currentPracticeMode = 'random'; // 当前做题模式：random/exam/sequence/wrong
 let currentWrongBankName = ''; // 错题本当前题库
+const pendingWrongbookWrites = new Set();
 let currentProgressId = null; // 当前进度ID（用于覆盖保存）
 let navCurrentPage = 1; // 答题卡当前页码
 const NAV_PAGE_SIZE = 56; // 答题卡每页显示数量
@@ -308,9 +309,16 @@ async function loadStats() {
     loadWrongBookOverview();
 }
 
+// 刚答错就切页时，等本次写入完成再读取统计，避免显示上一次的题量。
+async function readWrongbookStats() {
+    if (isExamMode && practiceFinishing) await practiceFinishing;
+    await Promise.all(pendingWrongbookWrites);
+    return window.storageService.getWrongbookStats();
+}
+
 async function loadWrongBookOverview() {
     try {
-        const data = await window.storageService.getWrongbookStats();
+        const data = await readWrongbookStats();
         if (!data || !data.success) return;
         const bankStats = data.stats;
         const wbTotal = document.getElementById('wb-total');
@@ -894,10 +902,11 @@ async function restartWithSameSettings() {
         if (document.getElementById('practice-chapter')) {
             document.getElementById('practice-chapter').value = lastPracticeSettings.chapter || '';
         }
-        if (lastPracticeSettings.mode !== 'sequence') {
+        const mode = lastPracticeSettings.mode || 'random';
+        if (mode !== 'sequence') {
+            const requests = requestedCountsFor(mode);
             for (const type of ['single', 'multi', 'judge']) {
-                const input = document.getElementById('practice-' + type + '-count');
-                input.dataset.requestedCount = input.value = lastPracticeSettings[type + 'Count'] || 0;
+                requests[type] = lastPracticeSettings[type + 'Count'] || 0;
             }
         }
         document.getElementById('shuffle-questions').checked = !!lastPracticeSettings.shuffleQuestions;
@@ -906,12 +915,9 @@ async function restartWithSameSettings() {
         if (document.getElementById('shuffle-options')) {
             document.getElementById('shuffle-options').checked = lastPracticeSettings.shuffleOptionsEnabled;
         }
-        if (document.getElementById('practice-mode')) {
-            document.getElementById('practice-mode').value = lastPracticeSettings.mode || 'random';
-        }
+        document.getElementById('practice-mode').value = mode;
         
         // 根据保存的模式启动
-        const mode = lastPracticeSettings.mode || 'random';
         switch (mode) {
             case 'random':
                 startPractice(false);
@@ -1201,7 +1207,9 @@ async function submitAnswer() {
     
     // 如果答错且非考试模式，添加到错题本（考试模式在calculateExamResults中统一添加）
     if (!isCorrect && !isExamMode) {
-        addToWrongbook(question, selectedAnswers);
+        const write = addToWrongbook(question, selectedAnswers);
+        pendingWrongbookWrites.add(write);
+        write.finally(() => pendingWrongbookWrites.delete(write));
     }
     
     if (isExamMode) {
@@ -1775,7 +1783,7 @@ function initPracticeSession(questions, settings) {
 // ==================== 错题本功能 ====================
 async function loadWrongBanks() {
     try {
-        const data = await window.storageService.getWrongbookStats();
+        const data = await readWrongbookStats();
         
         const bankList = document.getElementById('wrong-bank-list');
         
@@ -1887,7 +1895,7 @@ async function loadWrongQuestions(bankName) {
 
 async function removeFromWrongbook(questionId) {
     try {
-        const data = await window.storageService.removeWrongQuestion(questionId);
+        const data = await window.storageService.removeWrongQuestion(questionId, currentWrongBankName);
         
         if (data.success) {
             showToast('已从错题本移除', 'success');
@@ -1916,8 +1924,8 @@ function confirmClearWrongBank(bankName) {
                 let data;
                 const loaded = await window.storageService.getWrongBook(bankName);
                 if (!loaded.success) throw new Error(loaded.error);
-                for (const question of loaded.questions) {
-                    const removed = await window.storageService.removeWrongQuestion(question.id);
+                for (const question of loaded.wrong_questions || loaded.questions) {
+                    const removed = await window.storageService.removeWrongQuestion(question.id, bankName);
                     if (!removed.success) throw new Error(removed.error);
                 }
                 data = {success:true, message:'此题库错题已清空'};

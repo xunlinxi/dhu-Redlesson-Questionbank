@@ -3,7 +3,6 @@
 """
 
 from flask import Blueprint, request, jsonify
-from backend.models.questions import QuestionsModel
 from backend.models.wrongbook import WrongbookModel
 
 wrongbook_bp = Blueprint('wrongbook', __name__)
@@ -44,14 +43,11 @@ def add_wrong_question():
     question_id = req_data.get('question_id', '')
     user_answer = req_data.get('user_answer', [])
     
-    question = QuestionsModel.get_question_by_id(question_id)
-    if not question:
+    if not WrongbookModel.add_wrong_question(question_id, user_answer, req_data.get('bank')):
         return jsonify({
             "success": False,
             "error": "题目不存在"
         }), 404
-    
-    WrongbookModel.add_wrong_question(question, user_answer)
     
     return jsonify({
         "success": True,
@@ -62,7 +58,7 @@ def add_wrong_question():
 @wrongbook_bp.route('/api/wrongbook/<question_id>', methods=['DELETE'])
 def remove_wrong_question(question_id):
     """从错题本移除单个题目"""
-    if WrongbookModel.remove_question(question_id):
+    if WrongbookModel.remove_question(question_id, request.args.get('bank')):
         return jsonify({
             "success": True,
             "message": "已从错题本移除"

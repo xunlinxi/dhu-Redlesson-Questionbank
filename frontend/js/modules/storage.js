@@ -264,18 +264,18 @@ class StorageService {
         }
     }
 
-    async removeWrongQuestion(questionId) {
+    async removeWrongQuestion(questionId, bank) {
         if (this.isLocalFile) {
             try {
-                // 删除所有引用该ID的错题（可能有多个库？通常 questionId 应该是全局唯一的或者 bank+id 唯一）
-                // 现有的后端逻辑是 delete by id。
-                await this.db.wrongbook.where('question_id').equals(questionId).delete();
+                const key = bank ? {bank, question_id: questionId} : {question_id: questionId};
+                await this.db.wrongbook.where(key).delete();
                 return { success: true };
             } catch (error) {
                 return { success: false, error: error.message };
             }
         } else {
-            const response = await fetch(`/api/wrongbook/${questionId}`, { method: 'DELETE' });
+            const query = bank ? '?bank=' + encodeURIComponent(bank) : '';
+            const response = await fetch(`/api/wrongbook/${encodeURIComponent(questionId)}${query}`, { method: 'DELETE' });
             return await response.json();
         }
     }

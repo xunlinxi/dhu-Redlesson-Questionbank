@@ -6,6 +6,7 @@ import os
 from backend.json_store import read_json, write_json, serialized
 from datetime import datetime
 from backend.config import get_data_path
+from backend.models.questions import QuestionsModel
 
 
 class WrongbookModel:
@@ -59,42 +60,42 @@ class WrongbookModel:
     
     @staticmethod
     @serialized
-    def add_wrong_question(question, user_answer):
-        """添加错题"""
+    def add_wrong_question(question_id, user_answer, bank=None):
+        """同一题库内累计次数。旧题即使已下架，也能用错题本里的记录复练。"""
         data = WrongbookModel.load()
-        
-        # 检查是否已存在
-        existing_ids = [q.get('id') for q in data.get('wrong_questions', [])]
-        question_id = question.get('id')
-        
-        if question_id not in existing_ids:
-            question = question.copy()
-            question['added_time'] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            question['wrong_count'] = 1
-            question['last_wrong_answer'] = user_answer
-            data['wrong_questions'].append(question)
+        wrong_questions = data['wrong_questions']
+        question = QuestionsModel.get_question_by_id(question_id)
+        if not bank and question:
+            bank = question['bank']
+
+        for entry in wrong_questions:
+            if entry.get('id') == question_id and entry.get('bank') == bank:
+                entry['wrong_count'] = entry.get('wrong_count', 1) + 1
+                entry['last_wrong_answer'] = user_answer
+                break
         else:
-            # 更新错误次数
-            for q in data['wrong_questions']:
-                if q.get('id') == question_id:
-                    q['wrong_count'] = q.get('wrong_count', 1) + 1
-                    q['last_wrong_answer'] = user_answer
-                    break
-        
+            if not question or question['bank'] != bank:
+                return False
+            wrong_questions.append({
+                **question, 'added_time': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                'wrong_count': 1, 'last_wrong_answer': user_answer
+            })
+
         WrongbookModel.save(data)
+        return True
     
     @staticmethod
     @serialized
-    def remove_question(question_id):
+    def remove_question(question_id, bank=None):
         """从错题本移除单个题目"""
         data = WrongbookModel.load()
-        original_count = len(data.get('wrong_questions', []))
-        data['wrong_questions'] = [q for q in data.get('wrong_questions', []) if q.get('id') != question_id]
-        
-        if len(data['wrong_questions']) < original_count:
-            WrongbookModel.save(data)
-            return True
-        return False
+        matches = [q for q in data['wrong_questions']
+                   if q.get('id') == question_id and (not bank or q.get('bank') == bank)]
+        if len(matches) != 1:
+            return False
+        data['wrong_questions'].remove(matches[0])
+        WrongbookModel.save(data)
+        return True
     
     @staticmethod
     @serialized

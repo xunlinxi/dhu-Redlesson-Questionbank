@@ -157,27 +157,18 @@ function handleWrongbook(url, options) {
     
     if (method === 'POST') {
         var body = JSON.parse(options.body);
-        var exists = wrongbook.some(function(q) { return q.id === body.question_id; });
-        if (!exists && body.question) {
-            // 保存完整题目信息
-            var questionToSave = JSON.parse(JSON.stringify(body.question));
-            questionToSave.wrong_count = 1;
-            questionToSave.last_wrong_time = new Date().toLocaleString('zh-CN');
-            questionToSave.last_wrong_answer = body.user_answer;  // 保存用户的错误答案
-            wrongbook.push(questionToSave);
-            localStorage.setItem('quiz_wrongbook', JSON.stringify(wrongbook));
-        } else if (exists) {
-            // 如果已存在，增加错误次数
-            for (var i = 0; i < wrongbook.length; i++) {
-                if (wrongbook[i].id === body.question_id) {
-                    wrongbook[i].wrong_count = (wrongbook[i].wrong_count || 1) + 1;
-                    wrongbook[i].last_wrong_answer = body.user_answer;
-                    wrongbook[i].last_wrong_time = new Date().toLocaleString('zh-CN');
-                    break;
-                }
-            }
-            localStorage.setItem('quiz_wrongbook', JSON.stringify(wrongbook));
+        const bank = body.bank || body.question?.bank;
+        let entry = wrongbook.find(q => q.bank === bank && q.id === body.question_id);
+        if (entry) {
+            entry.wrong_count = (entry.wrong_count || 1) + 1;
+        } else {
+            if (!body.question) return mockResponse({ success: false, error: '题目不存在' });
+            entry = { ...body.question, bank, wrong_count: 1 };
+            wrongbook.push(entry);
         }
+        entry.last_wrong_time = new Date().toLocaleString('zh-CN');
+        entry.last_wrong_answer = body.user_answer;
+        localStorage.setItem('quiz_wrongbook', JSON.stringify(wrongbook));
         return mockResponse({ success: true, message: '已加入错题本' });
     }
     
@@ -193,8 +184,9 @@ function handleWrongbook(url, options) {
                 wrongbook = wrongbook.filter(function(q) { return q.bank !== bankToDelete; });
             }
         } else if (lastPart && lastPart !== 'wrongbook') {
-            // 按ID删除单个错题
-            wrongbook = wrongbook.filter(function(q) { return q.id !== lastPart; });
+            const bank = new URL(url, location.href).searchParams.get('bank');
+            const id = decodeURIComponent(lastPart);
+            wrongbook = wrongbook.filter(q => q.id !== id || (bank && q.bank !== bank));
         } else {
             // 清空全部
             wrongbook = [];

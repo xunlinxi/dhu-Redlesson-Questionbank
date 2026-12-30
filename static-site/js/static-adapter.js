@@ -108,9 +108,7 @@
             return { success: true, questions: [...singles, ...multis, ...judges], total: singles.length + multis.length + judges.length };
         },
         async getPracticeWrong(filters) {
-            const data = Wrongbook.getAll();
-            const entries = Object.entries(data.banks || {}).filter(([name]) => !filters.bank || name === filters.bank);
-            const questions = entries.flatMap(([bank, list]) => list.map(q => ({...q, bank})));
+            const {questions} = await this.getWrongBook(filters.bank);
             const selected = [];
             for (const type of ['single', 'multi', 'judge']) {
                 const pool = questions.filter(q => q.type === type);
@@ -146,12 +144,28 @@
         async getWrongbookStats() { return { success: true, stats: Wrongbook.getStats() }; },
         async getWrongBook(bankName) {
             const data = Wrongbook.getAll();
-            return { success: true, questions: (data.banks?.[bankName] || []).map(q => ({...q, bank:bankName, last_wrong_answer:q.userAnswer || [], wrong_count:q.wrongCount || 1})) };
+            const questions = Object.entries(data.banks).flatMap(([bank, list]) =>
+                bankName && bank !== bankName ? [] : list.map(q => ({
+                    ...q, bank, last_wrong_answer: q.userAnswer || [], wrong_count: q.wrongCount || 1
+                })));
+            return { success: true, questions };
         },
-        async addWrongQuestion(question) { await this.ensureLoaded(); const q = Questions.getAllQuestions().find(q => q.id === question.question_id); if (!q) return {success:false,error:'题目不存在'}; Wrongbook.add(q, question.user_answer || []); return { success: true }; },
-        async removeWrongQuestion(questionId) {
+        async addWrongQuestion({bank, question_id, user_answer}) {
+            await this.ensureLoaded();
+            const pool = bank ? Questions.getByBank(bank) : Questions.getAllQuestions();
+            let question = pool.find(q => q.id === question_id);
+            if (!question && bank) {
+                const saved = Wrongbook.getByBank(bank).find(q => q.id === question_id);
+                if (saved) question = {...saved, bank};
+            }
+            if (!question) return {success: false, error: '题目不存在'};
+            Wrongbook.add(question, user_answer || []);
+            return { success: true };
+        },
+        async removeWrongQuestion(questionId, bank) {
             const data = Wrongbook.getAll();
             for (const [bankName, questions] of Object.entries(data.banks || {})) {
+                if (bank && bank !== bankName) continue;
                 const found = questions.find(q => q.id === questionId);
                 if (found) {
                     Wrongbook.remove(bankName, questionId);

@@ -4,6 +4,7 @@ const QUESTION_PAGE_SIZE = 50;
 let availabilityRevision = 0;
 let availabilityReady = false;
 let availableQuestionCounts = {single:0,multi:0,judge:0};
+const practiceCountRequests = {normal: {}, wrong: {}};
 let activeDialog = null;
 const dialogOrigins = new Map();
 let confirmCancelCallback = null;
@@ -67,9 +68,13 @@ function updateQuantitySummary() {
     document.getElementById('practice-quantity-summary').textContent=needsBank?'请选择题库':availabilityReady?`本次 ${total} 题`:'正在读取可用题量…';
     document.getElementById('start-practice-btn').disabled=sessionStarting||needsBank||!availabilityReady||!total;
 }
+function requestedCountsFor(mode) {
+    return mode === 'wrong' ? practiceCountRequests.wrong : practiceCountRequests.normal;
+}
 function reconcileQuestionCounts() {
     const mode = document.getElementById('practice-mode').value;
     const sequence = mode === 'sequence';
+    const requests = requestedCountsFor(mode);
     const bank = document.getElementById('practice-bank');
     const chapter = document.getElementById('practice-chapter');
     bank.options[0].textContent = sequence ? '请选择题库' : '全部题库';
@@ -80,8 +85,8 @@ function reconcileQuestionCounts() {
     for(const type of ['single','multi','judge']) {
         const input=document.getElementById('practice-'+type+'-count');
         const available=availableQuestionCounts[type];
-        const requested=Math.max(0,Math.floor(Number(input.dataset.requestedCount ?? input.value)||0));
-        input.dataset.requestedCount=requested;
+        const fallback = mode === 'wrong' ? available : input.defaultValue;
+        const requested = Math.max(0, Math.floor(Number(requests[type] ?? fallback) || 0));
         input.max=available;
         input.disabled=sequence || !availabilityReady || available===0;
         input.value=sequence ? available : Math.min(requested,available);
@@ -94,16 +99,18 @@ function reconcileQuestionCounts() {
         ? '顺序做题使用当前范围内的全部题目。' : adjustments.join('；');
     updateQuantitySummary();
 }
-async function refreshPracticeAvailability() {
+async function refreshPracticeAvailability({keepWrongCounts = false} = {}) {
     const revision=++availabilityRevision;
-    availabilityReady=false;reconcileQuestionCounts();
     const mode=document.getElementById('practice-mode').value;
+    // 切换题库或进入错题练习时默认全选，开始前复查题量时保留手动设置。
+    if (mode === 'wrong' && !keepWrongCounts) practiceCountRequests.wrong = {};
+    availabilityReady=false;reconcileQuestionCounts();
     const bank=document.getElementById('practice-bank').value;
     const chapter=document.getElementById('practice-chapter').value;
     try {
         const counts={single:0,multi:0,judge:0};
         if(mode==='wrong') {
-            const data=await window.storageService.getWrongbookStats();
+            const data=await readWrongbookStats();
             if(!data.success)throw new Error(data.error||'无法读取错题数量');
             const groups=bank?[data.stats[bank]].filter(Boolean):Object.values(data.stats);
             groups.forEach(group=>Object.keys(counts).forEach(type=>counts[type]+=Number(group[type])||0));
@@ -127,7 +134,7 @@ async function prepareNewPractice(mode) {
     if(mode==='sequence'&&!document.getElementById('practice-bank').value) {
         showToast('顺序练习请选择题库','warning');finishStartingPractice();return false;
     }
-    if(!await refreshPracticeAvailability()) {finishStartingPractice();return false;}
+    if(!await refreshPracticeAvailability({keepWrongCounts:true})) {finishStartingPractice();return false;}
     if(Object.values(availableQuestionCounts).every(n=>n===0)) {showToast('当前范围没有可练习题目','warning');finishStartingPractice();return false;}
     if(mode!=='sequence'&&['single','multi','judge'].every(t=>Number(document.getElementById('practice-'+t+'-count').value)===0)) {
         showToast('请至少选择一道题目','warning');finishStartingPractice();return false;
@@ -162,7 +169,10 @@ function initWorkspaceControls() {
     ['wrong-filter-type','wrong-filter-chapter'].forEach(id=>document.getElementById(id).addEventListener('change',()=>loadWrongQuestions(currentWrongBankName)));
     ['single','multi','judge'].forEach(type=>{
         const input=document.getElementById('practice-'+type+'-count');
-        input.addEventListener('input',()=>{input.dataset.requestedCount=input.value;reconcileQuestionCounts()});
+        input.addEventListener('input', () => {
+            requestedCountsFor(document.getElementById('practice-mode').value)[type] = input.value;
+            reconcileQuestionCounts();
+        });
     });
     document.getElementById('enable-timer').addEventListener('change', () => {
         document.getElementById('practice-time').disabled = !document.getElementById('enable-timer').checked;
